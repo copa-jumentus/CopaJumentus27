@@ -29,7 +29,7 @@ describe('financeiro', () => {
       'Calção',
       'Premiação',
     ]);
-    expect(f.patrocinios.reduce((t, p) => t + p.valor, 0)).toBe(305000);
+    expect(f.patrocinios.reduce((t, p) => t + p.valor, 0)).toBe(280000);
   });
 
   it('patrocínio fechado e entradas abatem do que os atletas pagam; negociando não', () => {

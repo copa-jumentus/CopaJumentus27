@@ -11,12 +11,12 @@ export const CATEGORIAS_GASTO = ['Campo', 'Arbitragem', 'Premiação', 'Fotograf
 export const COTAS_PADRAO = [
   ['Master (frente)', 60000],
   ['Costas (1)', 35000],
-  ['Ombro esquerdo', 30000],
-  ['Ombro direito', 30000],
-  ['Manga esquerda', 30000],
-  ['Manga direita', 30000],
+  ['Ombro esquerdo', 25000],
+  ['Ombro direito', 25000],
+  ['Manga esquerda', 25000],
+  ['Manga direita', 25000],
   ['Costas (2)', 30000],
-  ['Calção', 30000],
+  ['Calção', 25000],
   ['Premiação', 30000],
 ] as const;
 export const COTAS_PATROCINIO = [...COTAS_PADRAO.map(([cota]) => cota), 'Mangas', 'Shorts', 'Apoio'] as const;
