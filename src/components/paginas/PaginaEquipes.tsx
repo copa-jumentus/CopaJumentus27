@@ -15,7 +15,13 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
     <div className="mx-auto max-w-6xl space-y-6 px-4 pb-20">
       <Cabecalho
         titulo="Equipes"
-        legenda={c.sorteioOficializadoEm ? 'Elencos definidos no sorteio.' : 'Os elencos saem no sorteio.'}
+        legenda={
+          c.sorteioOficializadoEm
+            ? 'Elencos definidos no sorteio.'
+            : c.status === 'encerrado' && c.jogadores.length > 0
+              ? 'Elencos da edição.'
+              : 'Os elencos saem no sorteio.'
+        }
         acao={c.jogadores.length > 0 ? <BotaoImprimir rotulo="Imprimir elencos" /> : undefined}
       />
       <div className="imprimivel grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
