@@ -9,6 +9,8 @@ interface Props {
   zonas?: Zona[];
   /** Com o grupo encerrado, empate em tudo aparece como posição dividida ("="). */
   encerrado?: boolean;
+  /** Nenhum jogo encerrado: sem posição nem zona, para a ordem inicial não parecer classificação. */
+  semJogos?: boolean;
 }
 
 /** [campo, sigla, nome, aparece no celular]. No celular ficam PTS, J e SG, com o nome inteiro e sem rolagem lateral. */
@@ -37,7 +39,7 @@ function zonaDa(posicao: number, zonas?: Zona[]): TipoZona | undefined {
   return zonas?.find((z) => posicao >= z.de && posicao <= z.ate)?.zona;
 }
 
-export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado = false }: Props) {
+export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado = false, semJogos = false }: Props) {
   const temEmpate = encerrado && linhas.some((l) => l.empatada);
   return (
     <div className="hud-card hud-clip modulo imprimivel relative px-3 pb-5 pt-0 sm:px-4">
@@ -45,6 +47,9 @@ export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado 
         <h3 className="titulo-hero t-sm -mx-3 mb-2 px-3 py-3 text-2xl sm:-mx-4 sm:px-4" style={{ background: 'var(--surface2)' }}>
           {titulo}
         </h3>
+      )}
+      {semJogos && (
+        <p className="mt-3 mb-1 px-1 text-base text-text-1">A classificação começa após o primeiro jogo encerrado.</p>
       )}
       <table className="w-full table-fixed border-collapse text-sm sm:table-auto">
         <thead>
@@ -66,9 +71,9 @@ export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado 
             // Com o grupo em andamento, a ordem é a da tabela; dividir posição só no fim.
             const empatada = encerrado && l.empatada;
             const posicao = encerrado ? l.posicao : i + 1;
-            const zona = zonaDa(posicao, zonas);
+            const zona = semJogos ? undefined : zonaDa(posicao, zonas);
             // Linha de corte (como na MLS) onde a zona muda.
-            const corte = i > 0 && zona !== zonaDa(encerrado ? linhas[i - 1].posicao : i, zonas);
+            const corte = !semJogos && i > 0 && zona !== zonaDa(encerrado ? linhas[i - 1].posicao : i, zonas);
             return (
               <tr
                 key={l.equipeId}
@@ -84,7 +89,7 @@ export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado 
                     className="numero inline-flex h-8 w-8 items-center justify-center bg-[var(--surface3)] text-lg text-text-1"
                     title={empatada ? 'Empate em todos os critérios: aguardando decisão da organização' : zona ? ZONA[zona].rotulo : undefined}
                   >
-                    {posicao}
+                    {semJogos ? '—' : posicao}
                     {empatada ? '=' : ''}
                   </span>
                   {zona && <span className="sr-only">, {ZONA[zona].rotulo}</span>}

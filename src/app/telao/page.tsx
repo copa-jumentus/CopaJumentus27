@@ -45,7 +45,7 @@ function Destaque({ c, p, agora }: { c: Campeonato; p: Partida; agora: number })
         {p.numero !== undefined && ` · J${p.numero}`}
         {p.rotulo && ` · ${p.rotulo}`}
       </p>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-[4vw]">
+      <div className="grid grid-cols-1 items-center gap-[4vw] sm:grid-cols-[1fr_auto_1fr]">
         <Lado equipe={l.mandante} rotulo={l.rotuloMandante} />
         <div className="text-center">
           {aoVivo ? (
@@ -60,7 +60,7 @@ function Destaque({ c, p, agora }: { c: Campeonato; p: Partida; agora: number })
                 duracaoMin={e.duracaoMin}
                 agoraServidor={agora}
                 classeNumero="numero text-[9vh] leading-none text-[var(--accent)]"
-                classeRotulo="hud-label !text-[2.2vh]"
+                classeRotulo="hud-label !text-[max(22px,2.6vh)]"
               />
             </>
           ) : (
@@ -72,7 +72,7 @@ function Destaque({ c, p, agora }: { c: Campeonato; p: Partida; agora: number })
       {aoVivo && e.lances.length > 0 && (
         <ul className="mx-auto mt-[4vh] w-full max-w-[80vw] space-y-[1vh]">
           {e.lances.slice(0, 4).map((lance) => (
-            <li key={lance.id} className="flex items-baseline gap-[1.5vw] text-[2.6vh]">
+            <li key={lance.id} className="flex items-baseline gap-[1.5vw] text-[max(28px,3.2vh)]">
               <span className="numero w-[5vw] shrink-0 text-right text-text-3">{lance.minuto ? `${lance.minuto}'` : ''}</span>
               <span className="font-semibold">{lance.rotulo}</span>
               <span>{lance.jogador}</span>
@@ -114,7 +114,7 @@ export default async function Telao() {
       <header className="relative flex items-center justify-between">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/imagens/logo/copa-jumentus-logo.png" alt="Copa Jumentus" className="h-[10vh] w-auto" />
-        <p className="hud-label !text-[2.2vh]">
+        <p className="hud-label !text-[max(22px,2.6vh)]">
           {a.encerrados} de {a.total} jogos
         </p>
       </header>
@@ -129,12 +129,12 @@ export default async function Telao() {
 
       {depois.length > 0 && (
         <footer className="relative border-t-4 pt-[2vh]" style={{ borderImage: 'var(--gradient-leonida) 1' }}>
-          <p className="hud-label mb-[1vh] !text-[2vh]">Na sequência</p>
-          <ul className="grid grid-cols-3 gap-[2vw]">
+          <p className="hud-label mb-[1vh] !text-[max(22px,2.4vh)]">Na sequência</p>
+          <ul className="grid grid-cols-1 gap-[2vw] sm:grid-cols-3">
             {depois.map((p) => {
               const l = lados(c, p, equipe);
               return (
-                <li key={p.id} className="flex items-baseline gap-[1vw] text-[2.6vh]">
+                <li key={p.id} className="flex items-baseline gap-[1vw] text-[max(28px,3.2vh)]">
                   <span className="numero text-[var(--accent)]">{hora(p)}</span>
                   <span className="truncate">
                     {l.mandante?.sigla ?? l.rotuloMandante} <span className="text-text-3">x</span> {l.visitante?.sigla ?? l.rotuloVisitante}

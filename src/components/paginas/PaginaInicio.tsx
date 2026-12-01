@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AutoAtualizar } from '@/components/campeonato/AutoAtualizar';
 import { LinhaPartida, partesDaData } from '@/components/campeonato/Partidas';
-import { Patrocinadores } from '@/components/campeonato/Patrocinadores';
+import { AssinaturaMaster, Patrocinadores } from '@/components/campeonato/Patrocinadores';
 import { Premiacao } from '@/components/campeonato/Premiacao';
 import { Escudo, Numero, SeloStatus, Vazio, edicaoSemJogos } from '@/components/campeonato/ui';
 import { fundoVisivel } from '@/lib/campeonato/cores';
@@ -98,8 +98,24 @@ export function PaginaInicio({ c, base, edicoes, patrocinadores }: CampeonatoPub
 
         <Premiacao premios={c.premios ?? []} equipe={equipe} />
 
+        {destaque && (
+          <section className="space-y-3">
+            <h3 className="titulo-hero t-sm text-2xl">{destaque.status === 'ao-vivo' ? 'Ao vivo' : 'Próximo jogo'}</h3>
+            <PalcoJogo c={c} partida={destaque} equipe={equipe} href={`${base}/jogos/${destaque.id}`} projecao={projecao.get(destaque.id)} />
+            {aoVivo.length > 1 && (
+              <div className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
+                {aoVivo.slice(1).map((p) => (
+                  <LinhaPartida key={p.id} c={c} partida={p} equipe={equipe} href={`${base}/jogos/${p.id}`} projecao={projecao.get(p.id)} />
+                ))}
+              </div>
+            )}
+            <AssinaturaMaster patrocinadores={patrocinadores} />
+          </section>
+        )}
+
+
         {/* Andamento: quantos jogos já foram, de quantos. Edição antiga sem jogos no sistema não mostra. */}
-        {a.total > 0 && (
+        {a.total > 0 && (a.encerrados > 0 || aoVivo.length > 0) && (
           <div className="hud-card hud-clip modulo relative grid grid-cols-2 items-center gap-4 px-4 py-4 sm:grid-cols-4">
             <div className="col-span-2">
               <p className="hud-label !text-[12px]">{a.terminou ? 'Campeonato encerrado' : a.dia ? `Andamento · Dia ${a.dia}` : 'Andamento'}</p>
@@ -134,20 +150,6 @@ export function PaginaInicio({ c, base, edicoes, patrocinadores }: CampeonatoPub
               </Link>
             ))}
           </div>
-        )}
-
-        {destaque && (
-          <section>
-            <h3 className="titulo-hero t-sm mb-4 text-2xl">{destaque.status === 'ao-vivo' ? 'Ao vivo' : 'Próximo jogo'}</h3>
-            <PalcoJogo c={c} partida={destaque} equipe={equipe} href={`${base}/jogos/${destaque.id}`} projecao={projecao.get(destaque.id)} />
-            {aoVivo.length > 1 && (
-              <div className="mt-3 grid grid-cols-1 gap-2 lg:grid-cols-2">
-                {aoVivo.slice(1).map((p) => (
-                  <LinhaPartida key={p.id} c={c} partida={p} equipe={equipe} href={`${base}/jogos/${p.id}`} projecao={projecao.get(p.id)} />
-                ))}
-              </div>
-            )}
-          </section>
         )}
 
         {c.partidas.length === 0 && !edicaoSemJogos(c) && <Vazio texto="A tabela de jogos ainda não saiu." detalhe="Os jogos aparecem aqui assim que a organização definir os confrontos." />}

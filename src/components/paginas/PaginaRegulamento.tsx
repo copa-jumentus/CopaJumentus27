@@ -6,12 +6,20 @@ import { montarRegulamento } from '@/lib/domain/campeonato/regulamento';
 /** Regulamento da edição, gerado da configuração do campeonato (regulamento.ts). */
 export function PaginaRegulamento({ c, base }: CampeonatoPublico) {
   const secoes = montarRegulamento(c);
+  const ancora = (titulo: string) => titulo.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-6">
       <Cabecalho titulo="Regulamento" legenda={`${c.nome}${c.edicao && !c.nome.includes(c.edicao) ? ` ${c.edicao}` : ''}`} />
+      <nav aria-label="Seções do regulamento" className="mb-5 flex flex-wrap gap-2">
+        {secoes.map((s) => (
+          <a key={s.titulo} href={`#${ancora(s.titulo)}`} className="btn-mini">
+            {s.titulo}
+          </a>
+        ))}
+      </nav>
       <div className="space-y-5">
         {secoes.map((s) => (
-          <Secao key={s.titulo} titulo={s.titulo}>
+          <Secao key={s.titulo} titulo={s.titulo} id={ancora(s.titulo)}>
             <ul className="space-y-2.5">
               {s.itens.map((item) => (
                 <li key={item} className="flex gap-3 text-base leading-relaxed text-text-1">

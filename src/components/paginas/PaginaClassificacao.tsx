@@ -24,11 +24,21 @@ export function PaginaClassificacao({ c, base }: { c: Campeonato; base: string }
 
       {edicaoSemJogos(c) && <AvisoEdicaoSemJogos base={base} />}
 
+      {!edicaoSemJogos(c) && c.fases.length > 1 && (
+        <nav aria-label="Ir para a fase" className="flex flex-wrap gap-2 print:hidden">
+          {c.fases.map((f) => (
+            <a key={f.id} href={`#fase-${f.id}`} className="btn-mini">
+              {f.tipo === 'grupos' ? 'Tabela' : f.nome}
+            </a>
+          ))}
+        </nav>
+      )}
+
       {!edicaoSemJogos(c) && c.fases.map((fase) => {
         const partidas = partidasDaFase(c, fase.id);
         const grupos = c.grupos.filter((g) => g.faseId === fase.id);
         return (
-          <section key={fase.id}>
+          <section key={fase.id} id={`fase-${fase.id}`} className="scroll-mt-24">
             <h2 className="titulo-hero t-sm mb-4 text-2xl">{fase.nome}</h2>
             {fase.tipo === 'grupos' ? (
               grupos.length === 0 ? (
@@ -42,6 +52,7 @@ export function PaginaClassificacao({ c, base }: { c: Campeonato; base: string }
                       equipes={equipe}
                       zonas={fase.zonas}
                       encerrado={grupoEncerrado(c, g.id)}
+                      semJogos={!partidas.some((p) => p.grupoId === g.id && p.status === 'encerrada')}
                       linhas={calcularClassificacao(
                         g.equipeIds,
                         partidas.filter((p) => p.grupoId === g.id),

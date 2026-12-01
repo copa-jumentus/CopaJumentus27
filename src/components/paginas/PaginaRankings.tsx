@@ -126,13 +126,21 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
       : calculado;
 
   const filtro = (id?: string) => `${base}/rankings${id ? `?fase=${id}` : ''}`;
+  // Antes da estreia, um aviso só em vez de quatro listas vazias.
+  const semDados =
+    artilharia(partidas).length === 0 &&
+    assistencias(partidas).length === 0 &&
+    cartoes(partidas).length === 0 &&
+    goleiros(partidas, c.jogadores).length === 0 &&
+    !c.historico?.artilharia?.length &&
+    !c.historico?.assistencias?.length;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 pb-20">
       <Cabecalho titulo="Rankings" />
       <Premiacao premios={c.premios ?? []} equipe={equipe} titulo="Premiação individual" />
       {c.fases.length > 0 && (
-      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [&>*]:flex-none" aria-label="Filtrar por fase">
+      <nav className="flex flex-wrap gap-2" aria-label="Filtrar por fase">
         <Link href={filtro()} className="btn-hud !min-h-[2.75rem] !text-sm" aria-current={!fase ? 'page' : undefined}>
           Todas as fases
         </Link>
@@ -143,6 +151,14 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
         ))}
       </nav>
       )}
+      {semDados ? (
+        <div className="space-y-4">
+          <Vazio texto="Os rankings começam com o primeiro jogo." detalhe="Artilharia, assistências, cartões e goleiros aparecem aqui assim que as súmulas forem lançadas." />
+          <Link href={`${base}/jogos`} className="btn-hud">
+            Ver os jogos
+          </Link>
+        </div>
+      ) : (
       <AbasRankings
         abas={[
           {
@@ -200,6 +216,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
           },
         ]}
       />
+      )}
     </div>
   );
 }

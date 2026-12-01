@@ -16,7 +16,7 @@ const LINKS: Array<{ href: string; rotulo: string; curto: string; icone: Icone }
   { href: '/classificacao', rotulo: 'Tabela', curto: 'Tabela', icone: 'tabela' },
   { href: '/jogos', rotulo: 'Jogos', curto: 'Jogos', icone: 'jogos' },
   { href: '/rankings', rotulo: 'Rankings', curto: 'Rankings', icone: 'rankings' },
-  { href: '/equipes', rotulo: 'Equipes', curto: 'Times', icone: 'equipes' },
+  { href: '/equipes', rotulo: 'Equipes', curto: 'Equipes', icone: 'equipes' },
   // Histórico: sempre a lista geral de edições, mesmo dentro de uma edição antiga.
   { href: '/edicoes', rotulo: 'Edições', curto: 'Edições', icone: 'edicoes' },
 ];
@@ -142,7 +142,7 @@ export function Navbar() {
                   <Link
                     href={destino(edicao, l.href)}
                     aria-current={ativo ? 'page' : undefined}
-                    className="relative flex h-16 flex-col items-center justify-center gap-1 font-mono text-[11px] font-bold uppercase tracking-[0.04em] transition-colors duration-150 active:scale-95"
+                    className="relative flex h-16 flex-col items-center justify-center gap-1 font-mono text-[12px] font-bold uppercase tracking-[0.02em] transition-colors duration-150 active:scale-95"
                     style={{ color: ativo ? 'var(--dourado-claro)' : 'var(--text2)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
                   >
                     {ativo && <span className="absolute inset-x-3 top-0 h-[3px]" style={{ backgroundImage: 'var(--gradient-leonida)' }} />}

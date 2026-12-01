@@ -66,9 +66,11 @@ function LinhaLado({ lado, mostraPlacar, mostraPenaltis }: { lado: Lado; mostraP
             {equipe.nome}
           </span>
         ) : (
-          <span className="block truncate font-mono text-[15px] font-semibold uppercase tracking-wide text-text-2">
+          <span className="block truncate font-mono text-[14px] font-semibold uppercase tracking-wide text-text-1">
             {rotulo ?? 'A definir'}
-            {provisoria && <span className="ml-1.5 normal-case tracking-normal text-text-3">· hoje {provisoria.sigla}</span>}
+            <span className="ml-1.5 text-[13px] font-semibold normal-case tracking-normal text-text-2">
+              {provisoria ? `· hoje ${provisoria.sigla}` : rotulo ? (/^T\d+$/.test(rotulo) ? '· após o sorteio' : '· a definir') : ''}
+            </span>
           </span>
         )}
       </span>

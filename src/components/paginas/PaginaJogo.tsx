@@ -7,6 +7,7 @@ import { BaixarArteJogo } from '@/components/campeonato/BaixarArteJogo';
 import { BotaoImprimir } from '@/components/campeonato/BotaoImprimir';
 import { Sumula } from '@/components/campeonato/Sumula';
 import { Escudo, Secao, SeloStatus } from '@/components/campeonato/ui';
+import { partesDaData } from '@/components/campeonato/Partidas';
 import { formatarDataHora, indices, lados } from '@/lib/campeonato/consultas';
 import { assinaturaDasArtes, jogoArte } from '@/lib/domain/campeonato/artes';
 import type { Campeonato, Equipe, Partida } from '@/lib/domain/campeonato/tipos';
@@ -23,10 +24,9 @@ export function PaginaJogo({ c, base, id }: { c: Campeonato; base: string; id: s
     <div className="mx-auto max-w-3xl space-y-6 px-4 pb-20 pt-6">
       <AutoAtualizar ativo={partida.status === 'ao-vivo'} segundos={15} />
       <div className="nao-imprimir flex items-center justify-between">
-        <Link href={`${base}/jogos`} className="hud-label hover:text-text-1">
+        <Link href={`${base}/jogos`} className="hud-label inline-flex min-h-[44px] items-center hover:text-text-1">
           ← Jogos
         </Link>
-        <BotaoImprimir rotulo="Imprimir súmula" />
       </div>
       <div className="imprimivel space-y-6">
         <PalcoPartida
@@ -39,7 +39,7 @@ export function PaginaJogo({ c, base, id }: { c: Campeonato; base: string; id: s
           rotuloMandante={infoLados.rotuloMandante}
           rotuloVisitante={infoLados.rotuloVisitante}
         />
-        <Secao titulo="Súmula">
+        <Secao titulo="Súmula" acao={partida.status !== 'agendada' ? <BotaoImprimir rotulo="Imprimir súmula" /> : undefined}>
           <Sumula partida={partida} campeonato={c} />
         </Secao>
       </div>
@@ -81,6 +81,8 @@ function PalcoPartida({
     (partida.golsVisitante > partida.golsMandante ||
       (penaltis && (partida.penaltisVisitante ?? 0) > (partida.penaltisMandante ?? 0)));
 
+  const { hora, dia } = partesDaData(partida.dataHora);
+  const aposSorteio = (!mandante && /^T\d+$/.test(rotuloMandante ?? '')) || (!visitante && /^T\d+$/.test(rotuloVisitante ?? ''));
   const corA = mandante?.corPrimaria ?? '#0B1F3F';
   const corB = visitante?.corPrimaria ?? '#13284D';
   const tituloPalco =
@@ -102,16 +104,18 @@ function PalcoPartida({
             )}
             {faseNome}
             {partida.rodada !== undefined ? ` · Rodada ${partida.rodada}` : ''}
-            {partida.rotulo ? ` · ${partida.rotulo}` : ''}
+            {partida.rotulo && !(partida.rodada !== undefined && /^rodada\b/i.test(partida.rotulo)) ? ` · ${partida.rotulo}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span
-            className="titulo-hero t-sm text-2xl sm:text-3xl"
-            style={{ color: partida.status === 'ao-vivo' ? 'var(--vermelho)' : 'var(--accent)' }}
-          >
-            {tituloPalco}
-          </span>
+          {partida.status !== 'agendada' && (
+            <span
+              className="titulo-hero t-sm text-2xl sm:text-3xl"
+              style={{ color: partida.status === 'ao-vivo' ? 'var(--vermelho)' : 'var(--accent)' }}
+            >
+              {tituloPalco}
+            </span>
+          )}
           <SeloStatus status={partida.status} />
         </div>
       </div>
@@ -177,8 +181,9 @@ function PalcoPartida({
                 )}
               </div>
             ) : (
-              <div className="flex h-16 w-16 rotate-45 items-center justify-center border-2 border-[var(--accent)] bg-[var(--background)] shadow-2 sm:h-20 sm:w-20">
-                <span className="titulo-hero -rotate-45 text-2xl text-text-1 sm:text-3xl">VS</span>
+              <div className="rounded-component border border-hud bg-[rgba(6,18,42,0.88)] px-3 py-2.5 shadow-2 sm:px-5 sm:py-3">
+                <p className="numero text-[36px] leading-none text-text-1 sm:text-[48px]">{hora ?? '--:--'}</p>
+                {dia && <p className="mt-1.5 font-mono text-sm font-bold uppercase tracking-wider text-[var(--dourado-claro)]">{dia}</p>}
               </div>
             )}
           </div>
@@ -200,16 +205,21 @@ function PalcoPartida({
         </div>
       </div>
 
+      {aposSorteio && (
+        <p className="border-t border-hud bg-[var(--surface1)] px-4 py-2 text-center font-mono text-[13px] font-semibold uppercase tracking-wider text-text-2 sm:px-6">
+          Equipes definidas após o sorteio
+        </p>
+      )}
       {/* Faixa inferior marinho: data, hora, campo e local */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hud bg-[var(--background)] px-4 py-2.5 sm:px-6">
-        <span className="font-mono text-xs font-bold uppercase tracking-wider text-text-2">
+        <span className="font-mono text-sm font-bold uppercase tracking-wider text-text-2">
           {partida.dataHora
             ? formatarDataHora(partida.dataHora)
             : partida.dia !== undefined
               ? `Dia ${partida.dia}`
               : formatarDataHora()}
         </span>
-        <span className="font-mono text-xs font-semibold uppercase tracking-wider text-text-3">
+        <span className="font-mono text-sm font-semibold uppercase tracking-wider text-text-3">
           {[partida.campo, partida.local].filter(Boolean).join(' · ') || 'Local a definir'}
         </span>
       </div>

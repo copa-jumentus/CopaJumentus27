@@ -140,9 +140,9 @@ export function AvisoEdicaoSemJogos({ base }: { base: string }) {
   );
 }
 
-export function Secao({ titulo, children, acao }: { titulo: string; children: React.ReactNode; acao?: React.ReactNode }) {
+export function Secao({ titulo, children, acao, id }: { titulo: string; children: React.ReactNode; acao?: React.ReactNode; id?: string }) {
   return (
-    <section className="hud-card hud-clip modulo relative p-4 sm:p-5">
+    <section id={id} className="hud-card hud-clip modulo relative scroll-mt-24 p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-3 border-b border-hud pb-3">
         <h2 className="titulo-hero t-sm text-2xl">{titulo}</h2>
         {acao}

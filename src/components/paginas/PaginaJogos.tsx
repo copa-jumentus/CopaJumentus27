@@ -51,15 +51,24 @@ export function PaginaJogos({ c, base }: { c: Campeonato; base: string }) {
     </div>
   );
 
-  // Atalhos: agora, cada rodada (com o dia) e as fases sem rodada.
-  const atalhos: Array<{ href: string; rotulo: string; agora?: boolean }> = [];
-  if (agora?.numero !== undefined) atalhos.push({ href: `#j${agora.numero}`, rotulo: a.aoVivo.length ? 'Ao vivo' : 'Próximo', agora: true });
+  // Atalhos principais (fixos no topo): agora, cada dia e o mata-mata. As rodadas ficam numa
+  // segunda linha que quebra no celular, sem rolagem lateral.
+  const principais: Array<{ href: string; rotulo: string; agora?: boolean }> = [];
+  if (agora?.numero !== undefined) principais.push({ href: `#j${agora.numero}`, rotulo: a.aoVivo.length ? 'Ao vivo' : 'Próximo', agora: true });
+  const diasComRodada = [...new Set(c.partidas.filter((p) => p.rodada !== undefined).map((p) => p.dia).filter((d): d is number => !!d))].sort((x, y) => x - y);
+  if (diasComRodada.length > 1) diasComRodada.forEach((d) => principais.push({ href: `#dia-${d}`, rotulo: `Dia ${d}` }));
+  const rodadasTodas: number[] = [];
   for (const fase of c.fases) {
     const partidas = partidasDaFase(c, fase.id);
     const rodadas = [...new Set(partidas.map((p) => p.rodada).filter((r): r is number => r !== undefined))].sort((x, y) => x - y);
-    if (rodadas.length) rodadas.forEach((r) => atalhos.push({ href: `#rodada-${r}`, rotulo: `R${r}` }));
-    else if (partidas.length) atalhos.push({ href: `#fase-${fase.id}`, rotulo: fase.nome });
+    if (rodadas.length) rodadasTodas.push(...rodadas);
+    else if (partidas.length) principais.push({ href: `#fase-${fase.id}`, rotulo: fase.nome });
   }
+  const primeiraRodadaDoDia = new Map<number, number>();
+  for (const p of c.partidas.filter((p) => p.rodada !== undefined && p.dia).sort((x, y) => x.rodada! - y.rodada!)) {
+    if (!primeiraRodadaDoDia.has(p.dia!)) primeiraRodadaDoDia.set(p.dia!, p.rodada!);
+  }
+  const algumEncerrado = c.partidas.some((p) => p.status === 'encerrada');
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 pb-20">
@@ -81,20 +90,18 @@ export function PaginaJogos({ c, base }: { c: Campeonato; base: string }) {
         <Vazio texto="A tabela de jogos ainda não saiu." detalhe="Os jogos aparecem aqui assim que a organização definir os confrontos." />
       ) : (
         <>
-          <Resumo r={resumirJogos(c.partidas)} />
-
-          {atalhos.length > 1 && (
+          {principais.length > 1 && (
             <nav
               aria-label="Ir para"
-              className="sticky top-[58px] z-30 -mx-4 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="sticky top-[58px] z-30 -mx-4 px-4 py-2"
               style={{ background: 'rgba(6, 18, 42, 0.94)', backdropFilter: 'blur(12px)' }}
             >
-              <ul className="flex w-max gap-1.5">
-                {atalhos.map((at) => (
+              <ul className="flex flex-wrap gap-2">
+                {principais.map((at) => (
                   <li key={at.href}>
                     <a
                       href={at.href}
-                      className="btn-mini !min-h-[2.5rem] whitespace-nowrap"
+                      className="btn-mini whitespace-nowrap"
                       style={at.agora ? { borderColor: a.aoVivo.length ? 'var(--vermelho)' : 'var(--accent)', color: a.aoVivo.length ? 'var(--error-text)' : 'var(--dourado-claro)' } : undefined}
                     >
                       {at.rotulo}
@@ -104,6 +111,22 @@ export function PaginaJogos({ c, base }: { c: Campeonato; base: string }) {
               </ul>
             </nav>
           )}
+
+          {rodadasTodas.length > 1 && (
+            <nav aria-label="Rodadas">
+              <ul className="flex flex-wrap gap-2">
+                {rodadasTodas.map((r) => (
+                  <li key={r}>
+                    <a href={`#rodada-${r}`} className="btn-mini" aria-label={`Rodada ${r}`}>
+                      R{r}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
+          {algumEncerrado && <Resumo r={resumirJogos(c.partidas)} />}
 
           {c.fases.map((fase) => {
             const partidas = partidasDaFase(c, fase.id);
@@ -119,6 +142,9 @@ export function PaginaJogos({ c, base }: { c: Campeonato; base: string }) {
                   const dias = [...new Set(daRodada.map((p) => p.dia).filter(Boolean))];
                   return (
                     <div key={r} id={`rodada-${r}`} className="scroll-mt-32 space-y-3">
+                      {dias.length === 1 && primeiraRodadaDoDia.get(dias[0]!) === r && (
+                        <span id={`dia-${dias[0]}`} className="block scroll-mt-32" aria-hidden="true" />
+                      )}
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-hud pb-2">
                         <h3 className="titulo-hero t-sm text-xl">
                           Rodada {r}

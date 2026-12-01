@@ -16,7 +16,7 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
       <Cabecalho
         titulo="Equipes"
         legenda={c.sorteioOficializadoEm ? 'Elencos definidos no sorteio.' : 'Os elencos saem no sorteio.'}
-        acao={<BotaoImprimir rotulo="Imprimir elencos" />}
+        acao={c.jogadores.length > 0 ? <BotaoImprimir rotulo="Imprimir elencos" /> : undefined}
       />
       <div className="imprimivel grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {c.equipes.map((e) => {
@@ -30,7 +30,7 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
             <section key={e.id} className="hud-card hud-clip modulo relative overflow-hidden">
               {/* Faixa larga na secundária e fina dourada, a 45° + textura de malha (manual §7.3) */}
               <div
-                className="malha-camisa flex items-center gap-3 px-4 py-4"
+                className="flex h-24 items-center gap-3 px-4"
                 style={{
                   color: e.corTexto,
                   backgroundImage: `linear-gradient(135deg, ${e.corPrimaria} 0 82%, ${e.corSecundaria} 82% 91%, ${e.corPrimaria} 91% 93%, #D4A12A 93% 95%, ${e.corPrimaria} 95%)`,
@@ -41,7 +41,7 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
                   <span className="block font-mono text-[11px] font-bold uppercase tracking-wider opacity-85" style={{ color: e.corTexto }}>
                     {e.sigla}
                   </span>
-                  <h2 className="titulo-hero t-sm line-clamp-2 text-2xl leading-[0.95]" style={{ color: e.corTexto }}>
+                  <h2 className="titulo-hero t-sm line-clamp-2 text-2xl leading-[1.05]" style={{ color: e.corTexto }}>
                     {e.nome}
                   </h2>
                 </div>
