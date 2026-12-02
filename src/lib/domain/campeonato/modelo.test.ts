@@ -83,7 +83,7 @@ describe('modelo Copa Jumentus · 8 times · 34 jogos', () => {
       { de: 3, ate: 6, zona: 'repescagem' },
       { de: 7, ate: 8, zona: 'eliminado' },
     ]);
-    expect(c.partidas.filter((p) => p.dia === 1).map((p) => p.numero)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
+    expect(c.partidas.filter((p) => p.dia === 1).map((p) => p.numero)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(new Set(c.partidas.slice(0, 28).map((p) => p.rodada))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7]));
     expect(c.partidas.slice(28).map((p) => p.rotulo)).toEqual(['Repescagem 1', 'Repescagem 2', 'Semifinal 1', 'Semifinal 2', 'Disputa de 3º lugar', 'Final']);
   });
@@ -99,7 +99,7 @@ describe('modelo Copa Jumentus · 8 times · 34 jogos', () => {
       const daRodada = TABELA_GRUPO_UNICO.filter(([rodada]) => rodada === r + 1).map(([, , m, v]) => `${m}x${v}`);
       expect([...daRodada].sort()).toEqual([...jogos].sort());
     });
-    expect(TABELA_GRUPO_UNICO.map(([, dia]) => dia)).toEqual([...Array(16).fill(1), ...Array(12).fill(2)]);
+    expect(TABELA_GRUPO_UNICO.map(([, dia]) => dia)).toEqual([...Array(20).fill(1), ...Array(8).fill(2)]);
   });
 
   it('tabela: isonomia de descanso na 1ª fase', () => {
@@ -110,8 +110,8 @@ describe('modelo Copa Jumentus · 8 times · 34 jogos', () => {
     }
     for (const d of descansos.values()) {
       expect(Math.min(...d)).toBeGreaterThanOrEqual(2); // nunca dois jogos seguidos, nem com um só de intervalo
-      expect(Math.max(...d)).toBeLessThanOrEqual(5); // sem esperas longas
-      expect(d.filter((x) => x === 2).length).toBeLessThanOrEqual(2); // descansos curtos repartidos
+      expect(Math.max(...d)).toBeLessThanOrEqual(4); // sem esperas longas
+      expect(d.filter((x) => x === 2).length).toBeLessThanOrEqual(3); // descansos curtos repartidos (sábado com 5 rodadas)
     }
   });
 

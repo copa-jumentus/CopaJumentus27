@@ -32,7 +32,7 @@ export function montarRegulamento(c: Campeonato): SecaoRegulamento[] {
       titulo: 'Formato',
       itens: [
         `${DIAS_DO_MODELO} dias de competição, 34 jogos, um campo, um jogo por vez.`,
-        '1ª fase, Grupo Único: todos jogam contra todos uma vez (28 jogos, 7 rodadas). Rodadas 1 a 4 no dia 1 e 5 a 7 no dia 2.',
+        '1ª fase, Grupo Único: todos jogam contra todos uma vez (28 jogos, 7 rodadas). Rodadas 1 a 5 no dia 1; 6 e 7 no dia 2, junto com o mata-mata.',
         '1º e 2º colocados vão direto para as semifinais. 3º ao 6º disputam a repescagem. 7º e 8º estão eliminados.',
         'Repescagem: 3º x 6º (J29) e 4º x 5º (J30).',
         'Semifinais: 2º x vencedor da J29 (J31) e 1º x vencedor da J30 (J32).',

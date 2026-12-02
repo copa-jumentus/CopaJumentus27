@@ -9,17 +9,20 @@ import type { Campeonato, Fase, Origem, Partida, Zona } from './tipos';
 /**
  * Confrontos de Berger enviados pelo operador, reordenados dentro de cada rodada
  * para dar isonomia de descanso (decisão do operador, 17/11/2026): no mesmo dia,
- * todo time descansa pelo menos 2 jogos entre uma partida e outra, nenhum tem
- * mais de 2 descansos curtos (de 2 jogos) e a maior espera é de 5 jogos.
- * Entre as 8.192 ordens que garantem o descanso mínimo de 2, é a mais equilibrada.
+ * todo time descansa pelo menos 2 jogos entre uma partida e outra.
+ * Com as rodadas 1 a 5 no dia 1 (comissão, 02/12/2026), não existe ordem com no
+ * máximo 2 descansos curtos por time e espera de até 5 jogos ao mesmo tempo; o
+ * operador escolheu "descansar menos": até 3 descansos curtos (de 2 jogos) por
+ * time e a maior espera cai para 4 jogos. É a mais equilibrada entre as que
+ * cumprem isso (menos descansos curtos no total, esperas mais parecidas).
  * [rodada, dia, mandante, visitante].
  */
 export const TABELA_GRUPO_UNICO: ReadonlyArray<readonly [number, number, number, number]> = [
-  [1, 1, 1, 8], [1, 1, 4, 5], [1, 1, 3, 6], [1, 1, 2, 7],
-  [2, 1, 8, 5], [2, 1, 6, 4], [2, 1, 1, 2], [2, 1, 7, 3],
-  [3, 1, 5, 6], [3, 1, 2, 8], [3, 1, 3, 1], [3, 1, 4, 7],
-  [4, 1, 8, 6], [4, 1, 2, 3], [4, 1, 7, 5], [4, 1, 1, 4],
-  [5, 2, 3, 8], [5, 2, 6, 7], [5, 2, 4, 2], [5, 2, 5, 1],
+  [1, 1, 1, 8], [1, 1, 2, 7], [1, 1, 4, 5], [1, 1, 3, 6],
+  [2, 1, 1, 2], [2, 1, 8, 5], [2, 1, 7, 3], [2, 1, 6, 4],
+  [3, 1, 2, 8], [3, 1, 3, 1], [3, 1, 5, 6], [3, 1, 4, 7],
+  [4, 1, 2, 3], [4, 1, 8, 6], [4, 1, 1, 4], [4, 1, 7, 5],
+  [5, 1, 3, 8], [5, 1, 4, 2], [5, 1, 6, 7], [5, 1, 5, 1],
   [6, 2, 8, 7], [6, 2, 3, 4], [6, 2, 1, 6], [6, 2, 2, 5],
   [7, 2, 4, 8], [7, 2, 7, 1], [7, 2, 5, 3], [7, 2, 6, 2],
 ];
@@ -53,7 +56,7 @@ export const ETAPAS_MATA_MATA: ReadonlyArray<{ titulo: string; jogos: readonly n
 ];
 
 export const TOTAL_EQUIPES_MODELO = 8;
-/** O modelo acontece em 2 dias (rodadas 1–4 no dia 1; 5–7 e mata-mata no dia 2). */
+/** O modelo acontece em 2 dias (rodadas 1–5 no dia 1; 6, 7 e mata-mata no dia 2). */
 export const DIAS_DO_MODELO = 2;
 
 /**

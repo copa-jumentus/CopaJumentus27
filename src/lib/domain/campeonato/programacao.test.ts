@@ -70,20 +70,20 @@ describe('programação dos jogos', () => {
     aplicarProgramacao(c.partidas, c.fases, PROG);
     expect(porNumero(c, 1).dataHora).toBe('2027-01-16T08:00');
     expect(porNumero(c, 2).dataHora).toBe('2027-01-16T08:35');
-    expect(porNumero(c, 16).dataHora).toBe('2027-01-16T16:45');
+    expect(porNumero(c, 20).dataHora).toBe('2027-01-16T19:05');
     // Dia 2 recomeça no horário do dia 2 e o mata-mata continua a sequência.
-    expect(porNumero(c, 17).dataHora).toBe('2027-01-17T08:30');
-    expect(porNumero(c, 28).dataHora).toBe('2027-01-17T14:55');
-    expect(porNumero(c, 29).dataHora).toBe('2027-01-17T15:30');
-    expect(porNumero(c, 34).dataHora).toBe('2027-01-17T18:25');
+    expect(porNumero(c, 21).dataHora).toBe('2027-01-17T08:30');
+    expect(porNumero(c, 28).dataHora).toBe('2027-01-17T12:35');
+    expect(porNumero(c, 29).dataHora).toBe('2027-01-17T13:10');
+    expect(porNumero(c, 34).dataHora).toBe('2027-01-17T16:05');
     expect(c.partidas.every((p) => p.dataHora)).toBe(true);
   });
 
   it('resume cada dia: quantidade de jogos e horário do fim', () => {
     const c = campeonatoModelo();
     expect(resumirProgramacao(c.partidas, c.fases, PROG)).toEqual([
-      { dia: 1, data: '2027-01-16', jogos: 16, primeiro: '08:00', fim: '17:15', passaDaMeiaNoite: false },
-      { dia: 2, data: '2027-01-17', jogos: 18, primeiro: '08:30', fim: '18:55', passaDaMeiaNoite: false },
+      { dia: 1, data: '2027-01-16', jogos: 20, primeiro: '08:00', fim: '19:35', passaDaMeiaNoite: false },
+      { dia: 2, data: '2027-01-17', jogos: 14, primeiro: '08:30', fim: '16:35', passaDaMeiaNoite: false },
     ]);
   });
 
@@ -123,16 +123,16 @@ describe('programação dos jogos', () => {
     expect(programacaoPadrao('2027-01-16', '2027-01-17', 2)).toEqual(COMISSAO);
   });
 
-  it('grade da comissão: horários iguais aos da imagem aprovada em 18/11/2026', () => {
+  it('grade da comissão: horários iguais aos da imagem aprovada em 02/12/2026 (sábado com 5 rodadas)', () => {
     const c = campeonatoModelo();
     aplicarProgramacao(c.partidas, c.fases, COMISSAO);
     const hora = (n: number) => porNumero(c, n).dataHora?.slice(11);
     // Grupos: 2 × 8 + 2 = 18 min, 3 min entre jogos.
-    expect([1, 2, 16].map(hora)).toEqual(['16:00', '16:21', '21:15']);
-    expect([17, 28].map(hora)).toEqual(['16:00', '19:51']);
+    expect([1, 2, 20].map(hora)).toEqual(['16:00', '16:21', '22:39']);
+    expect([21, 28].map(hora)).toEqual(['16:00', '18:27']);
     // Mata-mata: 2 × 10 + 2 = 22 min, 3 min na mesma etapa, 10 min ao trocar de etapa.
-    expect([29, 30, 31, 32, 33, 34].map(hora)).toEqual(['20:19', '20:44', '21:16', '21:41', '22:13', '22:38']);
-    expect(resumirProgramacao(c.partidas, c.fases, COMISSAO).map((r) => r.fim)).toEqual(['21:33', '23:00']);
+    expect([29, 30, 31, 32, 33, 34].map(hora)).toEqual(['18:55', '19:20', '19:52', '20:17', '20:49', '21:14']);
+    expect(resumirProgramacao(c.partidas, c.fases, COMISSAO).map((r) => r.fim)).toEqual(['22:57', '21:36']);
   });
 
   it('converte a programação antiga (uma duração para todos) sem mudar os horários', () => {
@@ -161,12 +161,12 @@ describe('remarcar jogo', () => {
     const c = campeonatoModelo();
     aplicarProgramacao(c.partidas, c.fases, PROG);
     // Jogo 5 era 10:20; atrasou 20 minutos.
-    expect(remarcarPartida(c.partidas, porNumero(c, 5).id, '2027-01-16T10:40', true)).toBe(11);
+    expect(remarcarPartida(c.partidas, porNumero(c, 5).id, '2027-01-16T10:40', true)).toBe(15);
     expect(porNumero(c, 4).dataHora).toBe('2027-01-16T09:45');
     expect(porNumero(c, 6).dataHora).toBe('2027-01-16T11:15');
     expect(porNumero(c, 16).dataHora).toBe('2027-01-16T17:05');
     // O dia 2 não muda.
-    expect(porNumero(c, 17).dataHora).toBe('2027-01-17T08:30');
+    expect(porNumero(c, 21).dataHora).toBe('2027-01-17T08:30');
   });
 
   it('adiantar também funciona, e jogo já começado não anda', () => {

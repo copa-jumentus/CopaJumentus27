@@ -45,12 +45,12 @@ describe('andamento do campeonato', () => {
 
   it('com jogo ao vivo: o dia vem do jogo ao vivo e o próximo é o agendado seguinte', () => {
     const c = campeonato();
-    for (let n = 1; n <= 16; n++) jogar(c, n, 1, 0);
-    jogo(c, 17).status = 'ao-vivo';
+    for (let n = 1; n <= 20; n++) jogar(c, n, 1, 0);
+    jogo(c, 21).status = 'ao-vivo';
     const a = andamento(c.partidas);
-    expect(a.encerrados).toBe(16);
-    expect(a.aoVivo.map((p) => p.numero)).toEqual([17]);
-    expect(a.proxima?.numero).toBe(18);
+    expect(a.encerrados).toBe(20);
+    expect(a.aoVivo.map((p) => p.numero)).toEqual([21]);
+    expect(a.proxima?.numero).toBe(22);
     expect(a.dia).toBe(2);
   });
 

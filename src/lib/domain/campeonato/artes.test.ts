@@ -129,7 +129,7 @@ describe('artes do Instagram', () => {
   it('ranking e classificação podem parar numa rodada', () => {
     const c = campeonato();
     const j1 = c.partidas.find((p) => p.numero === 1)!;
-    const j5 = c.partidas.find((p) => p.numero === 5)!;
+    const j5 = c.partidas.find((p) => p.numero === 6)!; // outro time, na rodada 2
     Object.assign(j1, { status: 'encerrada', golsMandante: 1, golsVisitante: 0, eventos: [gol(`${j1.mandanteId}1`)] });
     Object.assign(j5, { status: 'encerrada', golsMandante: 2, golsVisitante: 0, eventos: [gol(`${j5.mandanteId}1`), gol(`${j5.mandanteId}1`)] });
     const [r1] = blocosDeJogos(c);

@@ -141,8 +141,8 @@ describe('vários campeonatos', () => {
     ]);
     expect(c.programacao?.tempoGrupoMin).toBe(8);
     expect(c.partidas.find((p) => p.numero === 1)?.dataHora).toBe('2029-01-13T16:00');
-    expect(c.partidas.find((p) => p.numero === 17)?.dataHora).toBe('2029-01-14T16:00');
-    expect(c.partidas.find((p) => p.numero === 34)?.dataHora).toBe('2029-01-14T22:38');
+    expect(c.partidas.find((p) => p.numero === 21)?.dataHora).toBe('2029-01-14T16:00');
+    expect(c.partidas.find((p) => p.numero === 34)?.dataHora).toBe('2029-01-14T21:14');
     expect(c.partidas.every((p) => p.dataHora)).toBe(true);
 
     // Sem período, a programação fica sugerida e os jogos sem hora até o admin informar as datas.
@@ -281,7 +281,7 @@ describe('modelo no banco: trava e consistência ao gravar', () => {
     const erro = await atualizarCampeonato(
       id,
       (c) => {
-        const p = c.partidas.find((x) => x.numero === 18)!; // T3 x T8
+        const p = c.partidas.find((x) => x.numero === 17)!; // T3 x T8
         p.golsMandante = 0;
         p.golsVisitante = 5;
       },
@@ -290,6 +290,6 @@ describe('modelo no banco: trava e consistência ao gravar', () => {
     expect(erro).toBeInstanceOf(ErroCampeonato);
     expect(String(erro)).toMatch(/Jogo 29 \(Repescagem 1\)/);
     const c = await carregarCampeonato(id, db);
-    expect(c.partidas.find((p) => p.numero === 18)!.golsVisitante).toBe(0);
+    expect(c.partidas.find((p) => p.numero === 17)!.golsVisitante).toBe(0);
   });
 });
