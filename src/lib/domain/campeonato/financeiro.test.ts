@@ -21,7 +21,6 @@ describe('financeiro', () => {
     expect(f.patrocinios.map((p) => p.cota)).toEqual([
       'Master (frente)',
       'Costas (1)',
-      'Ombro esquerdo',
       'Ombro direito',
       'Manga esquerda',
       'Manga direita',
@@ -29,7 +28,7 @@ describe('financeiro', () => {
       'Calção',
       'Premiação',
     ]);
-    expect(f.patrocinios.reduce((t, p) => t + p.valor, 0)).toBe(280000);
+    expect(f.patrocinios.reduce((t, p) => t + p.valor, 0)).toBe(255000);
   });
 
   it('patrocínio fechado e entradas abatem do que os atletas pagam; negociando não', () => {
