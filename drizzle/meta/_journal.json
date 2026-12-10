@@ -57,6 +57,13 @@
       "when": 1795305853215,
       "tag": "0007_papel_mesario",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796942336176,
+      "tag": "0008_nome_camisa",
+      "breakpoints": true
     }
   ]
 }

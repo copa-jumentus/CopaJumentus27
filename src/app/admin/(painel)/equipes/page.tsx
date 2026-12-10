@@ -15,7 +15,7 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <h1 className="titulo-hero t-xl text-4xl">Equipes e elencos</h1>
       <p className="text-sm text-text-2">
-        Os elencos chegam do sorteio. Aqui você ajusta número, posição, capitão e transfere jogadores entre equipes.
+        Os elencos chegam do sorteio. Aqui você ajusta nome, nome na camisa, número, posição, capitão e transfere jogadores entre equipes.
       </p>
       <Aviso texto={erro} />
 
@@ -53,7 +53,7 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
             <ul className="space-y-2">
               {elenco.map((j) => (
                 <li key={j.id}>
-                  <form action={editarJogador} className="grid grid-cols-[5.5rem_1fr] gap-2 rounded-component bg-[var(--surface1)] p-2 sm:grid-cols-[4rem_1fr_6rem_10rem_auto_auto]">
+                  <form action={editarJogador} className="grid grid-cols-[5.5rem_1fr] gap-2 rounded-component bg-[var(--surface1)] p-2 sm:grid-cols-[4rem_1fr_10rem_6rem_10rem_auto_auto]">
                     <input type="hidden" name="volta" value={VOLTA} />
                     <input type="hidden" name="jogadorId" value={j.id} />
                     <input name="numero" type="number" min={0} defaultValue={j.numero ?? ''} placeholder="Nº" aria-label="Número da camisa" className="campo" />
@@ -61,6 +61,13 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
                       <input name="nome" defaultValue={j.nome} aria-label="Nome" className="campo" />
                       {situacao.get(j.id)?.suspenso && <span className="hud-label text-[9px] text-error">Suspenso</span>}
                     </div>
+                    <input
+                      name="nomeCamisa"
+                      defaultValue={j.nomeCamisa ?? ''}
+                      placeholder="Nome na camisa"
+                      aria-label="Nome na camisa"
+                      className="campo col-span-2 uppercase sm:col-span-1"
+                    />
                     <label className="campo flex cursor-pointer items-center gap-2 !py-0" style={{ touchAction: 'manipulation' }}>
                       <input name="goleiro" type="checkbox" defaultChecked={j.posicao === 'GOL'} className="h-4 w-4 accent-[var(--accent)]" />
                       <span className="text-sm">Goleiro</span>
@@ -88,6 +95,7 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
               <input type="hidden" name="equipeId" value={e.id} />
               <input name="numero" type="number" min={0} placeholder="Nº" aria-label="Número" className="campo w-20" />
               <input name="nome" required placeholder="Novo jogador" aria-label="Nome do novo jogador" className="campo min-w-[10rem] flex-1" />
+              <input name="nomeCamisa" placeholder="Nome na camisa" aria-label="Nome na camisa do novo jogador" className="campo w-40 uppercase" />
               <label className="campo flex cursor-pointer items-center gap-2 !py-0" style={{ touchAction: 'manipulation' }}>
                       <input name="goleiro" type="checkbox" defaultChecked={false} className="h-4 w-4 accent-[var(--accent)]" />
                       <span className="text-sm">Goleiro</span>

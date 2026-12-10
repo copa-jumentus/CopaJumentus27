@@ -126,6 +126,8 @@ export const jogador = pgTable(
       .references(() => equipe.id, { onDelete: 'restrict' }),
     posicao: text('posicao', { enum: ['GOL', 'LIN', 'ZAG', 'MEI', 'ATA'] }).notNull(),
     numero: smallint('numero'),
+    /** Nome estampado nas costas da camisa; vazio = ainda não definido. */
+    nomeCamisa: text('nome_camisa'),
     pago: boolean('pago').notNull().default(false),
     ordem: integer('ordem').notNull().default(0),
   },

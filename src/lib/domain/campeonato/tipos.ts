@@ -56,6 +56,8 @@ export interface JogadorCampeonato {
   equipeId: string;
   posicao: Posicao;
   numero?: number;
+  /** Nome estampado nas costas da camisa (lançado em Admin › Equipes). */
+  nomeCamisa?: string;
   /** Pagamento da inscrição, controlado pelos admins. */
   pago: boolean;
 }

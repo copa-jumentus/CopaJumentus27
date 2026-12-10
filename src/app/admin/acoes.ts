@@ -488,11 +488,16 @@ export async function adicionarJogador(f: FormData): Promise<void> {
     if (!nome) throw new ErroRegra('Informe o nome do jogador.');
     if (!c.equipes.some((e) => e.id === equipeId)) throw new ErroRegra('Escolha a equipe.');
     const numero = inteiro(f, 'numero', 0);
-    c.jogadores.push({ id: novoId(), nome, equipeId, posicao: posicao(f), numero: numero > 0 ? numero : undefined, pago: false });
+    c.jogadores.push({ id: novoId(), nome, equipeId, posicao: posicao(f), numero: numero > 0 ? numero : undefined, nomeCamisa: nomeDaCamisa(f), pago: false });
   });
 }
 
-/** Edita nome, número, posição e equipe (transferência). */
+/** Nome da camisa em caixa alta, como sai estampado; vazio = ainda não definido. */
+function nomeDaCamisa(f: FormData): string | undefined {
+  return texto(f, 'nomeCamisa').replace(/\s+/g, ' ').toUpperCase() || undefined;
+}
+
+/** Edita nome, nome da camisa, número, posição e equipe (transferência). */
 export async function editarJogador(f: FormData): Promise<void> {
   await alterar(f, (c) => {
     const j = c.jogadores.find((x) => x.id === texto(f, 'jogadorId'));
@@ -501,6 +506,7 @@ export async function editarJogador(f: FormData): Promise<void> {
     j.posicao = posicao(f);
     const numero = inteiro(f, 'numero', 0);
     j.numero = numero > 0 ? numero : undefined;
+    j.nomeCamisa = nomeDaCamisa(f);
     const equipeId = texto(f, 'equipeId');
     if (equipeId && equipeId !== j.equipeId && c.equipes.some((e) => e.id === equipeId)) {
       for (const e of c.equipes) if (e.capitaoId === j.id) e.capitaoId = undefined;

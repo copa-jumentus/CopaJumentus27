@@ -50,7 +50,7 @@ describe('campeonato no banco', () => {
         c.valorInscricao = 78.5;
         c.criterios = ['saldo', 'pontos', 'vitorias', 'golsPro', 'golsContra', 'confronto', 'cartoes'];
         c.jogadores.push(
-          { id: 'j1', nome: 'Digão', equipeId: a.id, posicao: 'ATA', numero: 9, pago: true },
+          { id: 'j1', nome: 'Digão', equipeId: a.id, posicao: 'ATA', numero: 9, nomeCamisa: 'DIGÃO', pago: true },
           { id: 'j2', nome: 'Celo', equipeId: a.id, posicao: 'MEI', pago: false },
           { id: 'j3', nome: 'Nando', equipeId: b.id, posicao: 'ZAG', numero: 4, pago: false },
         );
@@ -85,6 +85,7 @@ describe('campeonato no banco', () => {
     expect(c.equipes[0].capitaoId).toBe('j1');
     expect(c.fases[0].zonas).toEqual([{ de: 1, ate: 2, zona: 'semifinal' }]);
     expect(c.jogadores.map((j) => j.nome)).toEqual(['Digão', 'Celo', 'Nando']);
+    expect(c.jogadores.map((j) => j.nomeCamisa)).toEqual(['DIGÃO', undefined, undefined]);
     expect(c.grupos[0].equipeIds).toEqual([b.id, a.id]);
     expect(c.partidas[0]).toMatchObject({ golsMandante: 2, goleiroMandanteId: 'j2', status: 'encerrada' });
     expect(c.partidas[0].eventos[1]).toEqual({ id: 'e2', tipo: 'defesa', jogadorId: 'j3', equipeId: b.id });
