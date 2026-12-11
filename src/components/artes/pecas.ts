@@ -10,6 +10,7 @@ import type {
   ClassificacaoArte,
   DiaArte,
   ElencoArte,
+  EquipeArte,
   JogadorSelecaoArte,
   JogoArte,
   LanceArte,
@@ -146,6 +147,8 @@ function escrever(ctx: Ctx, s: string, x: number, y: number, fonte: string, cor:
       t -= 1;
       ctx.font = fonte.replace(`${tam}px`, `${t}px`);
     }
+    // Texto encolhido fica centrado na altura que teria no tamanho cheio.
+    y += (tam - t) * 0.42;
   }
   const w = ctx.measureText(s).width;
   if (op.sombra) {
@@ -216,13 +219,6 @@ async function fundo(ctx: Ctx, nome: string, f: Formato, reserva = 'noite') {
   else retangulo(ctx, 0, 0, L, ALTURA[f], COR.profundo);
 }
 
-/** Brasão à esquerda e o rótulo da peça à direita. */
-async function cabecalho(ctx: Ctx, F: Fontes, rotulo: string, y: number, cor = COR.texto, largura = 100) {
-  const logo = await carregarImagem(LOGO);
-  if (logo) ctx.drawImage(logo, M, y, largura, (logo.naturalHeight / logo.naturalWidth) * largura);
-  escrever(ctx, rotulo.toUpperCase(), L - M, y + 34, `700 30px ${F.rotulo}`, cor, { alinhar: 'right', tr: 2.1, max: 640 });
-}
-
 function rodape(ctx: Ctx, F: Fontes, y: number, direita: string, cor = COR.texto, fim = 1000) {
   retangulo(ctx, M, y, fim - M, 4, ouro(ctx, M, y, fim - M, 4));
   escrever(ctx, '@COPAJUMENTUS', M, y + 18, `700 28px ${F.rotulo}`, cor, { tr: 2 });
@@ -253,41 +249,223 @@ function horaDe(j: JogoArte): string {
   return j.quando.split(' · ')[1] ?? j.situacao;
 }
 
+// ---------- grade e moldura comuns ----------
+// Revisão de 10/12/2026 (pedido do operador: "algo mais bem elaborado e profissional"):
+// todas as peças usam a mesma grade, o mesmo cabeçalho (brasão, rótulo e título com
+// filete dourado) e o mesmo rodapé (@copajumentus, site e a placa da EM), e o
+// conteúdo ocupa a área útil inteira, com as cores dos times como acento.
+
+interface Grade {
+  st: boolean;
+  H: number;
+  /** Topo do brasão. */
+  topo: number;
+  tituloY: number;
+  tamTitulo: number;
+  /** Área de conteúdo. */
+  c0: number;
+  c1: number;
+  /** Linha dourada do rodapé. */
+  rod: number;
+}
+
+function grade(f: Formato): Grade {
+  return f === 'story'
+    ? { st: true, H: 1920, topo: 250, tituloY: 404, tamTitulo: 112, c0: 580, c1: 1424, rod: 1452 }
+    : { st: false, H: 1350, topo: 48, tituloY: 182, tamTitulo: 100, c0: 340, c1: 1150, rod: 1176 };
+}
+
+/** Escurece o topo e a base do fundo para o texto ler bem em qualquer foto. */
+function vinheta(ctx: Ctx, g: Grade) {
+  const alto = ctx.createLinearGradient(0, 0, 0, g.c0);
+  alto.addColorStop(0, 'rgba(6,18,42,0.55)');
+  alto.addColorStop(1, 'rgba(6,18,42,0)');
+  ctx.fillStyle = alto;
+  ctx.fillRect(0, 0, L, g.c0);
+  const baixo = ctx.createLinearGradient(0, g.rod - 160, 0, g.H);
+  baixo.addColorStop(0, 'rgba(6,18,42,0)');
+  baixo.addColorStop(0.45, 'rgba(6,18,42,0.82)');
+  baixo.addColorStop(1, 'rgba(6,18,42,0.96)');
+  ctx.fillStyle = baixo;
+  ctx.fillRect(0, g.rod - 160, L, g.H - g.rod + 160);
+}
+
+/** Brasão à esquerda; à direita, o rótulo da peça (dourado) e a assinatura da edição. */
+async function moldura(ctx: Ctx, F: Fontes, g: Grade, rotulo: string, assinatura: string, cor = COR.texto) {
+  const logo = await carregarImagem(LOGO);
+  const lw = g.st ? 100 : 84;
+  if (logo) imagemContida(ctx, logo, M, g.topo, lw, (logo.naturalHeight / logo.naturalWidth) * lw, true);
+  escrever(ctx, rotulo.toUpperCase(), L - M, g.topo + 22, `700 ${g.st ? 30 : 28}px ${F.rotulo}`, COR.areia, { alinhar: 'right', tr: 2.4, max: 700 });
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  escrever(ctx, assinatura.toUpperCase(), L - M, g.topo + (g.st ? 64 : 60), `700 ${g.st ? 24 : 22}px ${F.rotulo}`, cor, { alinhar: 'right', tr: 2, max: 700 });
+  ctx.restore();
+}
+
+/** Título da peça com o filete dourado embaixo e, opcional, um complemento à direita do filete. */
+function tituloPeca(ctx: Ctx, F: Fontes, g: Grade, texto: string, complemento?: string, cor = COR.texto) {
+  escrever(ctx, texto.toUpperCase(), M - 4, g.tituloY, `${g.tamTitulo}px ${F.titulo}`, cor, { max: L - 2 * M, sombra: true });
+  const y = g.tituloY + g.tamTitulo * 1.14;
+  retangulo(ctx, M, y, 150, 8, ouro(ctx, M, y, 150, 8));
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  retangulo(ctx, M + 162, y + 3, L - 2 * M - 162, 2, COR.dourado);
+  ctx.restore();
+  if (complemento) {
+    ctx.font = `700 ${g.st ? 26 : 24}px ${F.rotulo}`;
+    tracking(ctx, 2);
+    const w = ctx.measureText(complemento.toUpperCase()).width;
+    tracking(ctx, 0);
+    retangulo(ctx, L - M - w - 28, y - 14, w + 28, 36, COR.profundo);
+    escrever(ctx, complemento.toUpperCase(), L - M - 14, y - 9, `700 ${g.st ? 26 : 24}px ${F.rotulo}`, COR.areia, { alinhar: 'right', tr: 2 });
+  }
+}
+
+/** Logo da EM sobre placa clara (manual de marca), sem rótulo. */
+async function placaMarca(ctx: Ctx, x: number, y: number, w: number, h: number) {
+  ctx.save();
+  caminhoCorte(ctx, x, y, w, h, Math.round(h * 0.28));
+  ctx.fillStyle = COR.texto;
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetY = 4;
+  ctx.fill();
+  ctx.restore();
+  retangulo(ctx, x, y + h - 4, w, 4, COR.dourado);
+  imagemContida(ctx, await carregarImagem(EM), x + w * 0.1, y + (h - 4) * 0.14, w * 0.8, (h - 4) * 0.72);
+}
+
+/** Rodapé: @copajumentus e o site à esquerda; "oferecimento" e a placa da EM à direita. */
+async function rodapePeca(ctx: Ctx, F: Fontes, g: Grade, op: { oferecimento?: string | false; nota?: string; cor?: string } = {}) {
+  const cor = op.cor ?? COR.texto;
+  retangulo(ctx, M, g.rod, L - 2 * M, 3, ouro(ctx, M, g.rod, L - 2 * M, 3));
+  const y = g.rod + 26;
+  escrever(ctx, '@COPAJUMENTUS', M, y, `700 ${g.st ? 32 : 30}px ${F.rotulo}`, cor, { tr: 2.2 });
+  ctx.save();
+  ctx.globalAlpha = 0.78;
+  escrever(ctx, (op.nota ?? 'copa-jumentus.vercel.app').toUpperCase(), M, y + (g.st ? 46 : 42), `700 ${g.st ? 22 : 20}px ${F.rotulo}`, cor, { tr: 1.8, max: 520 });
+  ctx.restore();
+  if (op.oferecimento === false) return;
+  const [pw, ph] = g.st ? [250, 84] : [230, 78];
+  const px = L - M - pw;
+  await placaMarca(ctx, px, y - 4, pw, ph);
+  escrever(ctx, (op.oferecimento ?? 'Oferecimento').toUpperCase(), px - 20, y + ph / 2 - 16, `700 ${g.st ? 22 : 20}px ${F.rotulo}`, cor, { alinhar: 'right', tr: 2, max: 260 });
+}
+
+/** Faixa de cor do time que some para o marinho (acento dos módulos). */
+function brilhoDeTime(ctx: Ctx, x: number, y: number, w: number, h: number, cor: string, daEsquerda: boolean, forca = 0.55) {
+  const gr = ctx.createLinearGradient(daEsquerda ? x : x + w, 0, daEsquerda ? x + w : x, 0);
+  gr.addColorStop(0, comAlfa(cor, forca));
+  gr.addColorStop(1, comAlfa(cor, 0));
+  ctx.fillStyle = gr;
+  ctx.fillRect(x, y, w, h);
+}
+
+function comAlfa(hex: string, a: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return `rgba(201,204,209,${a})`;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/** Bola desenhada (o manual proíbe emoji). */
+function bola(ctx: Ctx, cx: number, cy: number, r: number, cor = COR.texto) {
+  ctx.save();
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = Math.max(2, r * 0.18);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    const px = cx + Math.cos(a) * r * 0.42;
+    const py = cy + Math.sin(a) * r * 0.42;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Selo de texto com fundo (capitão, goleiro, ao vivo). */
+function selo(ctx: Ctx, F: Fontes, texto: string, x: number, y: number, tam: number, fundoCor: string | CanvasGradient, corTexto: string): number {
+  ctx.font = `700 ${tam}px ${F.rotulo}`;
+  tracking(ctx, 1.5);
+  const w = ctx.measureText(texto).width + tam;
+  tracking(ctx, 0);
+  const h = tam + 12;
+  retangulo(ctx, x, y, w, h, fundoCor);
+  escrever(ctx, texto, x + tam / 2, y + 6, `700 ${tam}px ${F.rotulo}`, corTexto, { tr: 1.5 });
+  return w;
+}
+
 // ---------- peças ----------
 
-async function pecaRodada(ctx: Ctx, F: Fontes, f: Formato, b: BlocoDeJogos, assinatura: string) {
-  const st = f === 'story';
-  await fundo(ctx, 'resultados', f);
-  const y0 = st ? 250 : 70;
-  await cabecalho(ctx, F, b.legenda, y0, COR.texto, 104);
-  escrever(ctx, b.titulo.toUpperCase(), M, st ? 420 : 215, `${st ? 110 : 96}px ${F.titulo}`, COR.texto, { max: 920, tr: 0.5 });
-  const topo = st ? 560 : 360;
-  const fim = st ? 1360 : 1180;
-  const n = Math.max(1, b.jogos.length);
-  const passo = Math.min(st ? 200 : 205, (fim - topo) / n);
-  const h = passo - 24;
-  const esc = Math.min(100, h - 70);
-  for (const [k, j] of b.jogos.entries()) {
-    const y = topo + k * passo;
-    modulo(ctx, M, y, L - 2 * M, h);
-    escrever(ctx, `${j.numero !== undefined ? `JOGO ${j.numero}` : j.rotulo.toUpperCase()}${j.encerrado ? '' : j.situacao === 'AO VIVO' ? ' · AO VIVO' : ''}`, 110, y + 14, `700 20px ${F.rotulo}`, j.situacao === 'AO VIVO' ? COR.vermelho : COR.concreto, { tr: 1.4 });
-    const cy = y + h / 2 + 8;
-    await escudo(ctx, j.mandante.escudo, 100, cy - esc / 2, esc);
-    escrever(ctx, j.mandante.nome.toUpperCase(), 100 + esc + 16, cy - 18, `34px ${F.titulo}`, COR.texto, { max: 430 - (100 + esc + 16) });
-    await escudo(ctx, j.visitante.escudo, L - 100 - esc, cy - esc / 2, esc);
-    escrever(ctx, j.visitante.nome.toUpperCase(), L - 100 - esc - 16, cy - 18, `34px ${F.titulo}`, COR.texto, { alinhar: 'right', max: L - 100 - esc - 16 - 650 });
-    const placar = textoPlacar(j);
-    if (placar) {
-      escrever(ctx, placar, L / 2, cy - 54, `900 104px ${F.numero}`, '', { alinhar: 'center', dourado: true });
-      if (j.penaltis) escrever(ctx, `PÊN. ${j.penaltis[0]}–${j.penaltis[1]}`, L / 2, cy + 46, `700 20px ${F.rotulo}`, COR.concreto, { alinhar: 'center', tr: 1.4 });
-    } else {
-      escrever(ctx, horaDe(j), L / 2, cy - 30, `900 60px ${F.numero}`, COR.texto, { alinhar: 'center' });
-    }
+/** Uma linha de jogo (resultados): brilho de cada time nas pontas e o placar no centro. */
+async function linhaDeJogo(ctx: Ctx, F: Fontes, j: JogoArte, y: number, h: number, st: boolean) {
+  const x = M;
+  const w = L - 2 * M;
+  modulo(ctx, x, y, w, h, { corte: 24, filete: false });
+  ctx.save();
+  caminhoCorte(ctx, x, y, w, h, 24);
+  ctx.clip();
+  brilhoDeTime(ctx, x, y, w * 0.42, h, j.mandante.cor, true, 0.42);
+  brilhoDeTime(ctx, x + w * 0.58, y, w * 0.42, h, j.visitante.cor, false, 0.42);
+  retangulo(ctx, x, y, 8, h, j.mandante.cor);
+  retangulo(ctx, x + w - 8, y, 8, h, j.visitante.cor);
+  ctx.restore();
+  retangulo(ctx, x, y + h - 3, w, 3, comAlfa(COR.dourado, 0.6));
+
+  const caixa = st ? 236 : 220;
+  const cx = L / 2;
+  retangulo(ctx, cx - caixa / 2, y, caixa, h, 'rgba(6,18,42,0.92)');
+  retangulo(ctx, cx - caixa / 2, y + h - 5, caixa, 5, ouro(ctx, cx - caixa / 2, y + h - 5, caixa, 5));
+  const meta = j.numero !== undefined ? `JOGO ${j.numero}` : j.rotulo.toUpperCase();
+  const aoVivo = !j.encerrado && j.situacao === 'AO VIVO';
+  escrever(ctx, aoVivo ? 'AO VIVO' : meta, cx, y + 12, `700 ${st ? 22 : 20}px ${F.rotulo}`, aoVivo ? COR.vermelho : COR.concreto, { alinhar: 'center', tr: 2 });
+
+  const placar = textoPlacar(j);
+  const tamP = Math.min(st ? 112 : 100, h - 56);
+  if (placar) escrever(ctx, placar, cx, y + h / 2 - tamP * 0.44 + 8, `900 ${tamP}px ${F.numero}`, '', { alinhar: 'center', dourado: true });
+  else escrever(ctx, horaDe(j), cx, y + h / 2 - 22, `900 ${st ? 60 : 54}px ${F.numero}`, COR.texto, { alinhar: 'center' });
+  if (j.penaltis) escrever(ctx, `PÊN. ${j.penaltis[0]}–${j.penaltis[1]}`, cx, y + h - 34, `700 ${st ? 20 : 18}px ${F.rotulo}`, COR.areia, { alinhar: 'center', tr: 1.5 });
+
+  const esc = Math.min(st ? 112 : 104, h - 40);
+  const meio = y + h / 2;
+  const tam = st ? 38 : 34;
+  const lados: Array<[JogoArte['mandante'], boolean]> = [
+    [j.mandante, true],
+    [j.visitante, false],
+  ];
+  for (const [lado, esq] of lados) {
+    const perdeu = !!j.vencedor && j.vencedor !== (esq ? 'mandante' : 'visitante');
+    ctx.save();
+    if (perdeu) ctx.globalAlpha = 0.62;
+    const ex = esq ? x + 28 : x + w - 40 - esc;
+    await escudo(ctx, lado.escudo, ex, meio - esc / 2, esc, true);
+    const larg = cx - caixa / 2 - 30 - (x + 28 + esc + 18);
+    if (esq) escrever(ctx, lado.nome.toUpperCase(), ex + esc + 18, meio - tam / 2 - 2, `${tam}px ${F.titulo}`, COR.texto, { max: larg });
+    else escrever(ctx, lado.nome.toUpperCase(), ex - 18, meio - tam / 2 - 2, `${tam}px ${F.titulo}`, COR.texto, { alinhar: 'right', max: larg });
+    ctx.restore();
   }
-  if (st) {
-    escrever(ctx, `${b.faixa} · ${assinatura}`.toUpperCase(), L / 2, 1400, `700 30px ${F.rotulo}`, COR.areia, { alinhar: 'center', tr: 2 });
-    escrever(ctx, 'TABELA COMPLETA EM COPA-JUMENTUS.VERCEL.APP', L / 2, 1450, `700 26px ${F.rotulo}`, COR.texto, { alinhar: 'center', tr: 1.8 });
-  } else rodape(ctx, F, 1235, assinatura);
+}
+
+async function pecaRodada(ctx: Ctx, F: Fontes, f: Formato, b: BlocoDeJogos, assinatura: string) {
+  const g = grade(f);
+  await fundo(ctx, 'resultados', f);
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, b.legenda, assinatura);
+  tituloPeca(ctx, F, g, b.titulo, b.faixa);
+  const n = Math.max(1, b.jogos.length);
+  const gap = g.st ? 26 : 20;
+  const h = Math.min(g.st ? 196 : 180, (g.c1 - g.c0 - gap * (n - 1)) / n);
+  const total = n * h + (n - 1) * gap;
+  const y0 = g.c0 + (g.c1 - g.c0 - total) / 2;
+  for (const [k, j] of b.jogos.entries()) await linhaDeJogo(ctx, F, j, y0 + k * (h + gap), h, g.st);
+  await rodapePeca(ctx, F, g, { nota: 'Tabela completa em copa-jumentus.vercel.app' });
 }
 
 const SUFIXO: Partial<Record<LanceArte['tipo'], string>> = { penalti: ' (pên.)', contra: ' (contra)' };
@@ -296,370 +474,578 @@ function linhasDeGol(ls: LanceArte[]): string[] {
   return ls.filter((l) => l.tipo === 'gol' || l.tipo === 'penalti' || l.tipo === 'contra').map((l) => `${l.nome}${l.minuto !== undefined ? ` ${l.minuto}’` : ''}${SUFIXO[l.tipo] ?? ''}`);
 }
 
-async function pecaJogo(ctx: Ctx, F: Fontes, f: Formato, j: JogoArte, assinatura: string) {
-  const st = f === 'story';
-  const k = st ? 1.12 : 1;
-  await fundo(ctx, 'resultados', f);
-  const y0 = st ? 250 : 70;
-  await cabecalho(ctx, F, `${j.fase ? `${j.fase} · ` : ''}${j.rotulo}${j.numero !== undefined ? ` · Jogo ${j.numero}` : ''}`, y0);
-  const ty = st ? 420 : 220;
-  const titulo = j.encerrado ? 'Fim de jogo' : j.situacao === 'AO VIVO' ? 'Ao vivo' : 'Próximo jogo';
-  escrever(ctx, titulo.toUpperCase(), M, ty, `${st ? 110 : 96}px ${F.titulo}`, j.situacao === 'AO VIVO' ? COR.texto : COR.texto);
-  if (j.situacao === 'AO VIVO') {
-    ctx.font = `${st ? 110 : 96}px ${F.titulo}`;
-    const w = ctx.measureText('AO VIVO').width;
-    ctx.fillStyle = COR.vermelho;
-    ctx.beginPath();
-    ctx.arc(M + w + 40, ty + (st ? 60 : 52), 16, 0, Math.PI * 2);
-    ctx.fill();
+/** Palco do Matchday: as duas cores de time na diagonal, escudos grandes e o placar no centro. */
+async function palco(ctx: Ctx, F: Fontes, j: JogoArte, y: number, h: number, st: boolean) {
+  const x = M;
+  const w = L - 2 * M;
+  ctx.save();
+  caminhoCorte(ctx, x, y, w, h, 34);
+  ctx.clip();
+  retangulo(ctx, x, y, w, h, COR.profundo);
+  const inc = h * 0.18;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(L / 2 + inc, y);
+  ctx.lineTo(L / 2 - inc, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+  ctx.fillStyle = comAlfa(j.mandante.cor, 0.5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(L / 2 + inc, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(L / 2 - inc, y + h);
+  ctx.closePath();
+  ctx.fillStyle = comAlfa(j.visitante.cor, 0.5);
+  ctx.fill();
+  const sombra = ctx.createRadialGradient(L / 2, y + h / 2, 40, L / 2, y + h / 2, w * 0.62);
+  sombra.addColorStop(0, 'rgba(6,18,42,0.72)');
+  sombra.addColorStop(1, 'rgba(6,18,42,0.25)');
+  ctx.fillStyle = sombra;
+  ctx.fillRect(x, y, w, h);
+  // filete dourado na diagonal
+  ctx.strokeStyle = COR.dourado;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(L / 2 + inc, y);
+  ctx.lineTo(L / 2 - inc, y + h);
+  ctx.stroke();
+  ctx.restore();
+  retangulo(ctx, x, y + h - 6, w, 6, ouro(ctx, x, y + h - 6, w, 6));
+
+  const esc = st ? 250 : 210;
+  const cxs = [x + w * 0.2, x + w * 0.8];
+  const lados: Array<[JogoArte['mandante'], 'mandante' | 'visitante']> = [
+    [j.mandante, 'mandante'],
+    [j.visitante, 'visitante'],
+  ];
+  for (const [i, [lado, qual]] of lados.entries()) {
+    ctx.save();
+    if (j.vencedor && j.vencedor !== qual) ctx.globalAlpha = 0.7;
+    await escudo(ctx, lado.escudo, cxs[i] - esc / 2, y + h * 0.13, esc, true);
+    escrever(ctx, lado.nome.toUpperCase(), cxs[i], y + h * 0.13 + esc + 20, `${st ? 42 : 38}px ${F.titulo}`, COR.texto, { alinhar: 'center', max: w * 0.36, sombra: true });
+    ctx.restore();
   }
-  const my = st ? 580 : 370;
-  const mh = Math.round(380 * k);
-  modulo(ctx, M, my, L - 2 * M, mh);
-  const esc = Math.round(200 * k);
-  for (const [lado, x] of [
-    [j.mandante, 110],
-    [j.visitante, L - 110 - 250],
-  ] as const) {
-    await escudo(ctx, lado.escudo, x + (250 - esc) / 2, my + 35, esc, true);
-    escrever(ctx, lado.nome.toUpperCase(), x + 125, my + 35 + esc + 18, `38px ${F.titulo}`, COR.texto, { alinhar: 'center', max: 260 });
-  }
-  const placarY = my + mh / 2 - 130 * k;
+  const cy = y + h * 0.46;
+  const [bw, bh] = st ? [330, 270] : [290, 230];
+  modulo(ctx, L / 2 - bw / 2, cy - bh / 2, bw, bh, { corte: 28, fundo: 'rgba(6,18,42,0.94)' });
   if (j.golsMandante !== undefined) {
-    const fonte = `900 ${Math.round(210 * k)}px ${F.numero}`;
-    escrever(ctx, `${j.golsMandante}`, L / 2 - 60, placarY, fonte, '', { alinhar: 'right', dourado: true });
-    escrever(ctx, '×', L / 2, placarY + 70 * k, `900 ${Math.round(110 * k)}px ${F.numero}`, '', { alinhar: 'center', dourado: true });
-    escrever(ctx, `${j.golsVisitante}`, L / 2 + 60, placarY, fonte, '', { alinhar: 'left', dourado: true });
+    const tam = st ? 210 : 180;
+    escrever(ctx, `${j.golsMandante}`, L / 2 - 36, cy - tam * 0.5, `900 ${tam}px ${F.numero}`, '', { alinhar: 'right', dourado: true, sombra: true });
+    escrever(ctx, `${j.golsVisitante}`, L / 2 + 36, cy - tam * 0.5, `900 ${tam}px ${F.numero}`, '', { alinhar: 'left', dourado: true, sombra: true });
+    retangulo(ctx, L / 2 - 12, cy - 6, 24, 9, COR.areia);
   } else {
-    escrever(ctx, horaDe(j), L / 2, placarY + 60, `900 ${Math.round(90 * k)}px ${F.numero}`, COR.texto, { alinhar: 'center' });
+    escrever(ctx, horaDe(j), L / 2, cy - 50, `900 ${st ? 110 : 96}px ${F.numero}`, COR.texto, { alinhar: 'center', sombra: true });
   }
-  const sit = j.penaltis ? `Pênaltis ${j.penaltis[0]} × ${j.penaltis[1]}` : j.encerrado ? 'Encerrado' : j.situacao === 'AO VIVO' ? 'Em andamento' : j.quando;
-  escrever(ctx, sit.toUpperCase(), L / 2, my + mh - 70 * k, `700 ${Math.round(22 * k)}px ${F.rotulo}`, COR.concreto, { alinhar: 'center', tr: 1.5 });
+  const sit = j.penaltis ? `Pênaltis ${j.penaltis[0]} × ${j.penaltis[1]}` : j.encerrado ? 'Encerrado' : j.situacao === 'AO VIVO' ? 'Ao vivo' : j.quando || 'A definir';
+  const corSelo = j.situacao === 'AO VIVO' && !j.encerrado ? COR.vermelho : j.penaltis ? COR.dourado : COR.marinho;
+  ctx.font = `700 ${st ? 26 : 24}px ${F.rotulo}`;
+  tracking(ctx, 2);
+  const sw = ctx.measureText(sit.toUpperCase()).width + 36;
+  tracking(ctx, 0);
+  selo(ctx, F, sit.toUpperCase(), L / 2 - sw / 2, y + h - (st ? 92 : 80), st ? 26 : 24, corSelo, corSelo === COR.dourado ? COR.profundo : COR.texto);
+}
 
-  const gy = my + mh + (st ? 50 : 40);
-  const lh = Math.round(42 * k);
-  const maxLinhas = st ? 8 : 6;
+async function pecaJogo(ctx: Ctx, F: Fontes, f: Formato, j: JogoArte, assinatura: string) {
+  const g = grade(f);
+  await fundo(ctx, 'resultados', f);
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, `${j.fase ? `${j.fase} · ` : ''}${j.rotulo}`, assinatura);
+  const titulo = j.encerrado ? 'Fim de jogo' : j.situacao === 'AO VIVO' ? 'Ao vivo' : 'Próximo jogo';
+  tituloPeca(ctx, F, g, titulo, j.numero !== undefined ? `Jogo ${j.numero}` : undefined);
+  const ph = g.st ? 600 : 500;
+  await palco(ctx, F, j, g.c0, ph, g.st);
+
   const [gm, gv] = [linhasDeGol(j.lances.mandante), linhasDeGol(j.lances.visitante)];
-  const corta = (ls: string[]) => (ls.length > maxLinhas ? [...ls.slice(0, maxLinhas - 1), `+${ls.length - maxLinhas + 1} gols`] : ls);
-  corta(gm).forEach((s, i) => escrever(ctx, s.toUpperCase(), M, gy + i * lh, `700 ${Math.round(28 * k)}px ${F.rotulo}`, COR.texto, { tr: 1.1, max: 440 }));
-  corta(gv).forEach((s, i) => escrever(ctx, s.toUpperCase(), L - M, gy + i * lh, `700 ${Math.round(28 * k)}px ${F.rotulo}`, COR.texto, { alinhar: 'right', tr: 1.1, max: 440 }));
-
-  if (st) await placaEM(ctx, F, 340, 1450, 400, 110, 'Oferecimento');
-  else {
-    await placaEM(ctx, F, 375, 1085, 330, 110, 'Oferecimento', 20);
-    rodape(ctx, F, 1235, assinatura);
+  const gy = g.c0 + ph + (g.st ? 36 : 26);
+  const disp = g.c1 - gy;
+  if (gm.length + gv.length > 0 && disp > 90) {
+    const lh = g.st ? 48 : 42;
+    const max = Math.max(1, Math.floor((disp - 60) / lh));
+    const corta = (ls: string[]) => (ls.length > max ? [...ls.slice(0, max - 1), `+${ls.length - max + 1} gols`] : ls);
+    const linhas = Math.min(max, Math.max(gm.length, gv.length));
+    const mh = 56 + linhas * lh;
+    const cw = (L - 2 * M - 20) / 2;
+    for (const [i, ls] of [corta(gm), corta(gv)].entries()) {
+      const mx = M + i * (cw + 20);
+      modulo(ctx, mx, gy, cw, mh, { corte: 18 });
+      retangulo(ctx, mx, gy, 6, mh - 4, i === 0 ? j.mandante.cor : j.visitante.cor);
+      escrever(ctx, 'GOLS', mx + 28, gy + 16, `700 ${g.st ? 22 : 20}px ${F.rotulo}`, COR.areia, { tr: 3 });
+      ls.forEach((s, k) => {
+        const ly = gy + 52 + k * lh;
+        bola(ctx, mx + 40, ly + (g.st ? 15 : 13), g.st ? 11 : 10);
+        escrever(ctx, s.toUpperCase(), mx + 62, ly, `700 ${g.st ? 30 : 27}px ${F.rotulo}`, COR.texto, { tr: 1, max: cw - 80 });
+      });
+    }
   }
+  await rodapePeca(ctx, F, g);
 }
 
 const COR_ZONA = { semifinal: COR.dourado, repescagem: COR.concreto, eliminado: COR.vermelho } as const;
 
 async function pecaClassificacao(ctx: Ctx, F: Fontes, f: Formato, c: ClassificacaoArte, assinatura: string) {
-  const st = f === 'story';
+  const g = grade(f);
+  const st = g.st;
   await fundo(ctx, 'classificacao', f);
-  const y0 = st ? 250 : 70;
-  await cabecalho(ctx, F, `${c.grupo} · ${c.momento}`, y0, COR.texto, 104);
-  escrever(ctx, 'CLASSIFICAÇÃO', M, st ? 420 : 212, `${st ? 104 : 96}px ${F.titulo}`, COR.texto);
-  const headY = st ? 578 : 322;
-  const topo = st ? 620 : 360;
-  const n = Math.max(1, c.linhas.length);
-  const passo = Math.min(st ? 90 : 70, ((st ? 1330 : 920) - topo) / n);
-  const h = passo - (st ? 10 : 8);
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, c.momento, assinatura);
+  tituloPeca(ctx, F, g, 'Classificação', c.grupo);
   const cols = ['J', 'V', 'E', 'D', 'SG'];
-  const wCol = st ? 66 : 62;
-  const xPts = L - M - cols.length * wCol - (st ? 86 : 80);
-  escrever(ctx, 'EQUIPE', M + (st ? 144 : 136), headY, `700 ${st ? 22 : 20}px ${F.rotulo}`, COR.dourado, { tr: 2 });
-  escrever(ctx, 'PTS', xPts + (st ? 43 : 40), headY, `700 ${st ? 22 : 20}px ${F.rotulo}`, COR.dourado, { alinhar: 'center', tr: 2 });
-  cols.forEach((col, i) => escrever(ctx, col, xPts + (st ? 86 : 80) + i * wCol + wCol / 2, headY, `700 ${st ? 22 : 20}px ${F.rotulo}`, COR.dourado, { alinhar: 'center', tr: 2 }));
+  const wCol = st ? 64 : 60;
+  const wPts = st ? 104 : 96;
+  const xPts = L - M - cols.length * wCol - wPts;
+  const legenda = c.zonas.length ? (st ? 60 : 46) : 0;
+  const cab = st ? 50 : 44;
+  const n = Math.max(1, c.linhas.length);
+  const gap = st ? 8 : 6;
+  const h = Math.min(st ? 96 : 88, (g.c1 - g.c0 - cab - legenda - gap * n) / n);
+  // cabeçalho da tabela
+  retangulo(ctx, M, g.c0, L - 2 * M, cab, COR.profundo);
+  retangulo(ctx, xPts, g.c0, wPts, cab, ouro(ctx, xPts, g.c0, wPts, cab));
+  const fc = `700 ${st ? 22 : 20}px ${F.rotulo}`;
+  escrever(ctx, '#', M + 40, g.c0 + cab / 2 - 11, fc, COR.areia, { alinhar: 'center', tr: 2 });
+  escrever(ctx, 'EQUIPE', M + 172, g.c0 + cab / 2 - 11, fc, COR.areia, { tr: 2.5 });
+  escrever(ctx, 'PTS', xPts + wPts / 2, g.c0 + cab / 2 - 11, fc, COR.profundo, { alinhar: 'center', tr: 2.5 });
+  cols.forEach((col, i) => escrever(ctx, col, xPts + wPts + i * wCol + wCol / 2, g.c0 + cab / 2 - 11, fc, COR.areia, { alinhar: 'center', tr: 2 }));
+
+  let y = g.c0 + cab + gap;
   for (const [i, l] of c.linhas.entries()) {
-    const y = topo + i * passo;
-    retangulo(ctx, M, y, L - 2 * M, h, 'rgba(6,18,42,0.84)');
-    retangulo(ctx, M, y, 6, h, l.zona ? COR_ZONA[l.zona] : COR.concreto);
+    const zona = l.zona ? COR_ZONA[l.zona] : COR.concreto;
+    retangulo(ctx, M, y, L - 2 * M, h, i % 2 ? 'rgba(11,31,63,0.86)' : 'rgba(6,18,42,0.9)');
+    brilhoDeTime(ctx, M, y, 420, h, l.equipe.corPrimaria, true, 0.22);
+    retangulo(ctx, xPts, y, wPts, h, 'rgba(212,161,42,0.14)');
+    retangulo(ctx, M, y, 8, h, zona);
     const meio = y + h / 2;
-    escrever(ctx, `${l.posicao}`, M + 38, meio - (st ? 21 : 19), `900 ${st ? 40 : 36}px ${F.numero}`, COR.texto, { alinhar: 'center' });
-    const esc = Math.min(st ? 56 : 46, h - 14);
-    await escudo(ctx, l.equipe.escudo, M + (st ? 72 : 68), meio - esc / 2, esc);
-    escrever(ctx, l.equipe.nome.toUpperCase(), M + (st ? 144 : 136), meio - (st ? 18 : 17), `${st ? 33 : 32}px ${F.titulo}`, COR.texto, { max: xPts - M - (st ? 150 : 142) });
-    escrever(ctx, `${l.pontos}`, xPts + (st ? 43 : 40), meio - (st ? 24 : 21), `900 ${st ? 46 : 40}px ${F.numero}`, '', { alinhar: 'center', dourado: true });
+    const q = st ? 58 : 52;
+    retangulo(ctx, M + 18, meio - q / 2, q, q, l.zona === 'semifinal' ? ouro(ctx, M + 18, meio - q / 2, q, q) : 'rgba(244,242,236,0.1)');
+    escrever(ctx, `${l.posicao}`, M + 18 + q / 2, meio - q * 0.36, `900 ${Math.round(q * 0.72)}px ${F.numero}`, l.zona === 'semifinal' ? COR.profundo : COR.texto, { alinhar: 'center' });
+    const esc = Math.min(st ? 66 : 58, h - 16);
+    await escudo(ctx, l.equipe.escudo, M + 96, meio - esc / 2, esc, true);
+    escrever(ctx, l.equipe.nome.toUpperCase(), M + 172, meio - (st ? 20 : 18), `${st ? 38 : 34}px ${F.titulo}`, COR.texto, { max: xPts - M - 188 });
+    escrever(ctx, `${l.pontos}`, xPts + wPts / 2, meio - (st ? 28 : 25), `900 ${st ? 54 : 48}px ${F.numero}`, '', { alinhar: 'center', dourado: true });
     const sg = l.saldo > 0 ? `+${l.saldo}` : `${l.saldo}`;
     [l.jogos, l.vitorias, l.empates, l.derrotas, sg].forEach((v, k) =>
-      escrever(ctx, `${v}`, xPts + (st ? 86 : 80) + k * wCol + wCol / 2, meio - (st ? 15 : 14), `700 ${st ? 28 : 26}px ${F.rotulo}`, COR.concreto, { alinhar: 'center' }),
+      escrever(ctx, `${v}`, xPts + wPts + k * wCol + wCol / 2, meio - (st ? 16 : 15), `700 ${st ? 30 : 28}px ${F.rotulo}`, COR.concreto, { alinhar: 'center' }),
     );
+    if (i < c.linhas.length - 1 && c.linhas[i + 1].zona !== l.zona) {
+      ctx.save();
+      ctx.strokeStyle = COR.areia;
+      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(M, y + h + gap / 2);
+      ctx.lineTo(L - M, y + h + gap / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    y += h + gap;
   }
-  const ly = topo + n * passo + (st ? 30 : 16);
-  if (st) {
-    c.zonas.forEach((z, i) => {
-      retangulo(ctx, M, ly + i * 40 + 4, 18, 18, COR_ZONA[z.zona]);
-      escrever(ctx, z.texto.toUpperCase(), M + 32, ly + i * 40, `700 24px ${F.rotulo}`, COR.texto, { tr: 1.4 });
-    });
-  } else {
-    ctx.font = `700 21px ${F.rotulo}`;
-    tracking(ctx, 1.2);
+  if (c.zonas.length) {
+    const ly = y + (st ? 18 : 12);
+    const ft = `700 ${st ? 22 : 20}px ${F.rotulo}`;
+    ctx.font = ft;
+    tracking(ctx, 1.4);
     const larg = c.zonas.map((z) => ctx.measureText(z.texto.toUpperCase()).width + 30);
     tracking(ctx, 0);
     let x = L / 2 - (larg.reduce((s, w) => s + w, 0) + 32 * (c.zonas.length - 1)) / 2;
     c.zonas.forEach((z, i) => {
       retangulo(ctx, x, ly + 3, 16, 16, COR_ZONA[z.zona]);
-      escrever(ctx, z.texto.toUpperCase(), x + 26, ly, `700 21px ${F.rotulo}`, COR.texto, { tr: 1.2 });
+      escrever(ctx, z.texto.toUpperCase(), x + 26, ly, ft, COR.texto, { tr: 1.4 });
       x += larg[i] + 32;
     });
-    rodape(ctx, F, 1235, assinatura);
   }
+  await rodapePeca(ctx, F, g);
 }
 
 async function pecaProgramacao(ctx: Ctx, F: Fontes, f: Formato, p: Extract<Peca, { tipo: 'programacao' }>, assinatura: string) {
-  const st = f === 'story';
+  const g = grade(f);
+  const st = g.st;
   await fundo(ctx, 'campo', f);
-  const parte = p.paginas > 1 ? ` · ${p.pagina}/${p.paginas}` : '';
-  if (st) {
-    await cabecalho(ctx, F, `${p.dia.titulo}${parte}`, 250);
-    escrever(ctx, 'JOGOS DO DIA', M, 410, `100px ${F.titulo}`, COR.texto);
-  } else {
-    const logo = await carregarImagem(LOGO);
-    if (logo) ctx.drawImage(logo, M, 12, 66, (logo.naturalHeight / logo.naturalWidth) * 66);
-    escrever(ctx, `${p.dia.titulo}${parte}`.toUpperCase(), L - M, 40, `700 28px ${F.rotulo}`, COR.texto, { alinhar: 'right', tr: 2 });
-    modulo(ctx, M, 160, 620, 124, { filete: true });
-    escrever(ctx, 'JOGOS DO DIA', 110, 180, `84px ${F.titulo}`, COR.texto);
-  }
-  const [y0, altMax, passoMax, rot, fimLista] = st ? [590, 100, 112, 34, 1500] : [330, 86, 96, 34, 1225];
-  // Cada troca de rodada ou etapa ganha um rótulo; as linhas encolhem para tudo caber antes do rodapé.
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, p.dia.titulo, assinatura);
+  tituloPeca(ctx, F, g, 'Jogos do dia', p.paginas > 1 ? `Parte ${p.pagina} de ${p.paginas}` : undefined);
+  const rot = st ? 46 : 40;
   const rotulos = p.jogos.filter((j, i) => i === 0 || j.rotulo !== p.jogos[i - 1].rotulo).length;
-  const passo = Math.min(passoMax, (fimLista - y0 - rotulos * rot) / Math.max(1, p.jogos.length));
-  const alt = Math.min(altMax, passo - 10);
-  let y = y0;
+  const gap = st ? 12 : 10;
+  const n = Math.max(1, p.jogos.length);
+  const h = Math.min(st ? 118 : 104, (g.c1 - g.c0 - rotulos * rot - gap * n) / n);
+  let y = g.c0;
   let ultimo = '';
-  const fs = st ? 30 : 28;
-  const esc = Math.min(st ? 62 : 56, alt - 18);
+  const tam = st ? 32 : 29;
+  const esc = Math.min(st ? 66 : 58, h - 22);
+  const wHora = st ? 168 : 154;
   for (const j of p.jogos) {
     if (j.rotulo !== ultimo) {
-      escrever(ctx, j.rotulo.toUpperCase(), M, y - 2, `700 22px ${F.rotulo}`, COR.areia, { tr: 3 });
+      const w = escrever(ctx, j.rotulo.toUpperCase(), M, y + 6, `700 ${st ? 24 : 22}px ${F.rotulo}`, COR.areia, { tr: 3 });
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      retangulo(ctx, M + w + 16, y + 18, L - 2 * M - w - 16, 2, COR.dourado);
+      ctx.restore();
       y += rot;
       ultimo = j.rotulo;
     }
-    modulo(ctx, M, y, L - 2 * M, alt, { corte: 0 });
-    const meio = y + alt / 2;
-    escrever(ctx, horaDe(j), M + 22, meio - (st ? 26 : 24), `900 ${st ? 50 : 46}px ${F.numero}`, '', { dourado: true });
-    const xVs = 540 + 40;
-    escrever(ctx, '×', xVs, meio - 14, `700 26px ${F.rotulo}`, COR.concreto, { alinhar: 'center' });
-    await escudo(ctx, j.mandante.escudo, xVs - 28 - esc, meio - esc / 2, esc);
-    escrever(ctx, j.mandante.nome.toUpperCase(), xVs - 28 - esc - 14, meio - fs / 2 - 2, `${fs}px ${F.titulo}`, COR.texto, { alinhar: 'right', max: xVs - 28 - esc - 14 - (M + 170) });
-    await escudo(ctx, j.visitante.escudo, xVs + 28, meio - esc / 2, esc);
-    escrever(ctx, j.visitante.nome.toUpperCase(), xVs + 28 + esc + 14, meio - fs / 2 - 2, `${fs}px ${F.titulo}`, COR.texto, { max: L - M - 80 - (xVs + 28 + esc + 14) });
-    if (j.numero !== undefined) escrever(ctx, `J${j.numero}`, L - M - 22, meio - 11, `700 20px ${F.rotulo}`, COR.concreto, { alinhar: 'right' });
-    y += passo;
+    modulo(ctx, M, y, L - 2 * M, h, { corte: 20, filete: false });
+    ctx.save();
+    caminhoCorte(ctx, M, y, L - 2 * M, h, 20);
+    ctx.clip();
+    brilhoDeTime(ctx, M + wHora, y, 300, h, j.mandante.cor, true, 0.3);
+    brilhoDeTime(ctx, L - M - 300, y, 300, h, j.visitante.cor, false, 0.3);
+    ctx.restore();
+    retangulo(ctx, M, y, wHora, h, ouro(ctx, M, y, wHora, h));
+    const meio = y + h / 2;
+    escrever(ctx, horaDe(j), M + wHora / 2, meio - (st ? 30 : 27), `900 ${st ? 56 : 50}px ${F.numero}`, COR.profundo, { alinhar: 'center' });
+    const xVs = M + wHora + (L - M - wHora - M) / 2;
+    escrever(ctx, 'X', xVs, meio - 13, `700 ${st ? 26 : 24}px ${F.rotulo}`, COR.areia, { alinhar: 'center' });
+    await escudo(ctx, j.mandante.escudo, xVs - 26 - esc, meio - esc / 2, esc, true);
+    escrever(ctx, j.mandante.nome.toUpperCase(), xVs - 26 - esc - 14, meio - tam / 2 - 2, `${tam}px ${F.titulo}`, COR.texto, { alinhar: 'right', max: xVs - 26 - esc - 14 - (M + wHora + 18) });
+    await escudo(ctx, j.visitante.escudo, xVs + 26, meio - esc / 2, esc, true);
+    const fimNome = L - M - (j.numero !== undefined ? 70 : 18);
+    escrever(ctx, j.visitante.nome.toUpperCase(), xVs + 26 + esc + 14, meio - tam / 2 - 2, `${tam}px ${F.titulo}`, COR.texto, { max: fimNome - (xVs + 26 + esc + 14) });
+    if (j.numero !== undefined) escrever(ctx, `J${j.numero}`, L - M - 18, meio - 12, `700 ${st ? 24 : 22}px ${F.rotulo}`, COR.concreto, { alinhar: 'right', tr: 1 });
+    y += h + gap;
   }
-  if (st) escrever(ctx, `${assinatura} · @COPAJUMENTUS`.toUpperCase(), L / 2, 1530, `700 28px ${F.rotulo}`, COR.texto, { alinhar: 'center', tr: 2 });
-  else rodape(ctx, F, 1255, assinatura);
+  await rodapePeca(ctx, F, g, { nota: p.dia.titulo ? `Ação Livre Fênix · copa-jumentus.vercel.app` : undefined });
 }
 
 async function pecaRanking(ctx: Ctx, F: Fontes, f: Formato, r: RankingArte, assinatura: string) {
-  const st = f === 'story';
+  const g = grade(f);
+  const st = g.st;
   await fundo(ctx, 'noite', f);
-  const y0 = st ? 250 : 70;
-  await cabecalho(ctx, F, r.momento, y0);
-  const ty = y0 + (st ? 170 : 150);
-  escrever(ctx, (r.tipo === 'artilharia' ? 'Artilharia' : 'Assistências').toUpperCase(), M, ty, `${st ? 112 : 96}px ${F.titulo}`, COR.texto);
-  const unidade = r.tipo === 'artilharia' ? 'gols' : 'assistências';
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, r.momento, assinatura);
+  tituloPeca(ctx, F, g, r.tipo === 'artilharia' ? 'Artilharia' : 'Assistências');
+  const unidade = r.tipo === 'artilharia' ? 'gols' : 'assist.';
   const [top, ...resto] = r.itens;
-  const hy = ty + (st ? 150 : 125);
-  const hh = st ? 260 : 220;
   if (!top) {
-    escrever(ctx, r.tipo === 'artilharia' ? 'NENHUM GOL AINDA' : 'NENHUMA ASSISTÊNCIA AINDA', L / 2, hy + 80, `700 34px ${F.rotulo}`, COR.concreto, { alinhar: 'center', tr: 2 });
-  } else {
-    modulo(ctx, M, hy, L - 2 * M, hh);
-    await escudo(ctx, top.escudo, 110, hy + 30, hh - 60, true);
-    const xn = 110 + hh - 30;
-    escrever(ctx, `1º LUGAR${top.sigla ? ` · ${top.sigla}` : ''}`, xn, hy + (st ? 52 : 40), `700 ${st ? 26 : 22}px ${F.rotulo}`, COR.dourado, { tr: 3 });
-    escrever(ctx, top.nome.toUpperCase(), xn, hy + (st ? 92 : 76), `${st ? 92 : 80}px ${F.titulo}`, COR.texto, { max: L - M - 200 - xn });
-    escrever(ctx, `${top.valor}`, L - 120, hy + (st ? 28 : 20), `900 ${st ? 170 : 150}px ${F.numero}`, '', { alinhar: 'right', dourado: true });
-    escrever(ctx, unidade.toUpperCase(), L - 120, hy + hh - (st ? 40 : 34), `700 ${st ? 22 : 20}px ${F.rotulo}`, COR.concreto, { alinhar: 'right', tr: 1.5 });
+    escrever(ctx, r.tipo === 'artilharia' ? 'NENHUM GOL AINDA' : 'NENHUMA ASSISTÊNCIA AINDA', L / 2, (g.c0 + g.c1) / 2 - 20, `700 40px ${F.rotulo}`, COR.concreto, { alinhar: 'center', tr: 2 });
+    await rodapePeca(ctx, F, g, { oferecimento: 'Premiação' });
+    return;
   }
-  const ly = hy + hh + 30;
-  const [alt, passo] = st ? [82, 92] : [70, 78];
+  const hh = st ? 330 : 280;
+  const x = M;
+  const w = L - 2 * M;
+  modulo(ctx, x, g.c0, w, hh, { corte: 34, filete: false });
+  ctx.save();
+  caminhoCorte(ctx, x, g.c0, w, hh, 34);
+  ctx.clip();
+  brilhoDeTime(ctx, x, g.c0, w * 0.75, hh, top.cor, true, 0.6);
+  const marca = await carregarImagem(top.escudo);
+  if (marca) {
+    ctx.globalAlpha = 0.16;
+    imagemContida(ctx, marca, x + w - hh * 1.5, g.c0 - hh * 0.2, hh * 1.4, hh * 1.4);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  retangulo(ctx, x, g.c0 + hh - 6, w, 6, ouro(ctx, x, g.c0 + hh - 6, w, 6));
+  const esc = hh - 80;
+  await escudo(ctx, top.escudo, x + 34, g.c0 + 36, esc, true);
+  const xn = x + 34 + esc + 32;
+  selo(ctx, F, `1º LUGAR${top.sigla ? ` · ${top.sigla}` : ''}`, xn, g.c0 + (st ? 52 : 44), st ? 24 : 22, ouro(ctx, xn, g.c0, 200, 40), COR.profundo);
+  escrever(ctx, top.nome.toUpperCase(), xn, g.c0 + (st ? 120 : 106), `${st ? 96 : 84}px ${F.titulo}`, COR.texto, { max: L - M - 230 - xn, sombra: true });
+  escrever(ctx, `${top.valor}`, L - M - 40, g.c0 + (st ? 40 : 34), `900 ${st ? 210 : 180}px ${F.numero}`, '', { alinhar: 'right', dourado: true, sombra: true });
+  escrever(ctx, unidade.toUpperCase(), L - M - 44, g.c0 + hh - (st ? 58 : 50), `700 ${st ? 24 : 22}px ${F.rotulo}`, COR.texto, { alinhar: 'right', tr: 2 });
+
+  const ly = g.c0 + hh + (st ? 26 : 20);
+  const gap = st ? 10 : 8;
+  const n = Math.max(1, resto.length);
+  const h = Math.min(st ? 112 : 96, (g.c1 - ly - gap * (n - 1)) / n);
   for (const [i, it] of resto.entries()) {
-    const y = ly + i * passo;
-    retangulo(ctx, M, y, L - 2 * M, alt, 'rgba(6,18,42,0.84)');
-    const meio = y + alt / 2;
-    escrever(ctx, `${it.posicao}`, M + 40, meio - (st ? 20 : 18), `900 ${st ? 40 : 36}px ${F.numero}`, COR.concreto, { alinhar: 'center' });
-    const esc = alt - 20;
-    await escudo(ctx, it.escudo, M + 80, meio - esc / 2, esc);
-    escrever(ctx, it.nome.toUpperCase(), M + 80 + esc + 18, meio - (st ? 18 : 16), `${st ? 36 : 32}px ${F.titulo}`, COR.texto, { max: 460 });
-    escrever(ctx, it.sigla, L - M - 124, meio - 11, `700 ${st ? 22 : 20}px ${F.rotulo}`, COR.concreto, { alinhar: 'right', tr: 1.5 });
-    escrever(ctx, `${it.valor}`, L - M - 24, meio - (st ? 25 : 22), `900 ${st ? 50 : 44}px ${F.numero}`, '', { alinhar: 'right', dourado: true });
+    const y = ly + i * (h + gap);
+    retangulo(ctx, M, y, L - 2 * M, h, i % 2 ? 'rgba(11,31,63,0.86)' : 'rgba(6,18,42,0.9)');
+    brilhoDeTime(ctx, M, y, 380, h, it.cor, true, 0.28);
+    retangulo(ctx, M, y, 6, h, it.cor);
+    const meio = y + h / 2;
+    escrever(ctx, `${it.posicao}º`, M + 52, meio - (st ? 24 : 21), `900 ${st ? 46 : 40}px ${F.numero}`, COR.texto, { alinhar: 'center' });
+    const e = Math.min(st ? 72 : 62, h - 18);
+    await escudo(ctx, it.escudo, M + 104, meio - e / 2, e, true);
+    escrever(ctx, it.nome.toUpperCase(), M + 104 + e + 22, meio - (st ? 21 : 19), `${st ? 42 : 38}px ${F.titulo}`, COR.texto, { max: 470 });
+    escrever(ctx, it.sigla, L - M - 150, meio - 12, `700 ${st ? 24 : 22}px ${F.rotulo}`, COR.concreto, { alinhar: 'right', tr: 2 });
+    retangulo(ctx, L - M - 120, y, 120, h, 'rgba(212,161,42,0.14)');
+    escrever(ctx, `${it.valor}`, L - M - 60, meio - (st ? 31 : 27), `900 ${st ? 60 : 52}px ${F.numero}`, '', { alinhar: 'center', dourado: true });
   }
-  if (st) await placaEM(ctx, F, 340, 1468, 400, 106, 'Premiação oferecida por');
-  else rodape(ctx, F, 1255, assinatura);
+  await rodapePeca(ctx, F, g, { oferecimento: 'Premiação' });
 }
 
 async function pecaElenco(ctx: Ctx, F: Fontes, f: Formato, e: ElencoArte, assinatura: string) {
-  const st = f === 'story';
+  const g = grade(f);
+  const st = g.st;
   const q = e.equipe;
-  const temFundo = FUNDOS_DE_TIME.has(q.slug);
-  if (temFundo) await fundo(ctx, `time-${q.slug}`, f);
-  else {
-    retangulo(ctx, 0, 0, L, ALTURA[f], q.corPrimaria);
-  }
-  const txt = q.corTexto || COR.texto;
-  const y0 = st ? 250 : 70;
-  await cabecalho(ctx, F, 'Elenco', y0, txt);
-  const ey = st ? 420 : 240;
-  const el = st ? 270 : 240;
+  if (FUNDOS_DE_TIME.has(q.slug)) await fundo(ctx, `time-${q.slug}`, f);
+  else retangulo(ctx, 0, 0, L, ALTURA[f], q.corPrimaria);
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, 'Elenco oficial', assinatura);
+  // bloco do time: escudo grande e nome em duas linhas
+  const ey = g.tituloY - (st ? 6 : 10);
+  const el = st ? 280 : 236;
   await escudo(ctx, q.escudo, M, ey, el, true);
   const partes = q.nome.split(' ');
   const linhas = partes.length >= 2 ? [partes.slice(0, -1).join(' '), partes[partes.length - 1]] : [q.nome];
-  const tam = q.nome.length > 12 ? (st ? 96 : 100) : st ? 110 : 110;
-  const tx = M + el + 40;
-  const ty = ey + el / 2 - (linhas.length * tam * 0.98) / 2;
-  linhas.forEach((s, i) => escrever(ctx, s.toUpperCase(), tx, ty + i * tam * 0.98, `${tam}px ${F.titulo}`, txt, { max: L - M - tx }));
+  const tam = st ? 112 : 104;
+  const tx = M + el + 36;
+  const ty = ey + el / 2 - (linhas.length * tam * 0.96) / 2;
+  linhas.forEach((s, i) => escrever(ctx, s.toUpperCase(), tx, ty + i * tam * 0.96, `${tam}px ${F.titulo}`, COR.texto, { max: L - M - tx, sombra: true }));
+  const by = ey + el + (st ? 30 : 22);
+  retangulo(ctx, M, by, 150, 8, ouro(ctx, M, by, 150, 8));
 
   const sec = q.corSecundaria;
   const claro = /^#(FFD200|C39E6D|FDE192|F[0-9A-F]{5})$/i.test(sec);
   const corNum = claro ? COR.profundo : COR.texto;
-  const topo = st ? 760 : 520;
-  const fim = st ? 1500 : 1200;
+  const topo = by + (st ? 44 : 34);
+  const gap = st ? 12 : 9;
   const n = Math.max(1, e.jogadores.length);
-  const passo = Math.min(st ? 92 : 86, (fim - topo) / n);
-  const h = passo - 10;
-  let numLinha = 0;
+  const h = Math.min(st ? 96 : 82, (g.c1 - topo - gap * (n - 1)) / n);
+  const wNum = st ? 136 : 124;
   for (const [i, jg] of e.jogadores.entries()) {
-    const y = topo + i * passo;
+    const y = topo + i * (h + gap);
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(M, y);
-    ctx.lineTo(M + 130, y);
-    ctx.lineTo(M + 130 - 22, y + h);
+    ctx.lineTo(M + wNum, y);
+    ctx.lineTo(M + wNum - 20, y + h);
     ctx.lineTo(M, y + h);
     ctx.closePath();
     ctx.fillStyle = sec;
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(M + 142 + 22, y);
-    ctx.lineTo(M + 142 + 700, y);
-    ctx.lineTo(M + 142 + 700 - 22, y + h);
-    ctx.lineTo(M + 142, y + h);
+    ctx.moveTo(M + wNum + 10 + 20, y);
+    ctx.lineTo(L - M, y);
+    ctx.lineTo(L - M, y + h);
+    ctx.lineTo(M + wNum + 10, y + h);
     ctx.closePath();
     ctx.fillStyle = 'rgba(6,18,42,0.88)';
     ctx.fill();
     ctx.restore();
+    retangulo(ctx, M + wNum + 10, y + h - 3, L - 2 * M - wNum - 10, 3, jg.capitao ? ouro(ctx, M, y, L, 3) : 'rgba(212,161,42,0.35)');
     const meio = y + h / 2;
-    if (jg.goleiro) escrever(ctx, 'GOL', M + 57, meio - 14, `700 26px ${F.rotulo}`, corNum, { alinhar: 'center', tr: 1.5 });
-    else escrever(ctx, `${++numLinha}`, M + 57, meio - 21, `900 40px ${F.numero}`, corNum, { alinhar: 'center' });
-    const w = escrever(ctx, jg.nome.toUpperCase(), M + 142 + 46, meio - Math.min(21, h / 2 - 6), `${Math.min(40, h - 34)}px ${F.titulo}`, COR.texto, { max: 520 });
-    if (jg.capitao) {
-      const bx = M + 142 + 46 + w + 18;
-      ctx.font = `700 20px ${F.rotulo}`;
-      tracking(ctx, 1.4);
-      const bw = ctx.measureText('CAPITÃO').width + 20;
-      tracking(ctx, 0);
-      retangulo(ctx, bx, meio - 14, bw, 28, ouro(ctx, bx, meio - 14, bw, 28));
-      escrever(ctx, 'CAPITÃO', bx + 10, meio - 10, `700 20px ${F.rotulo}`, COR.profundo, { tr: 1.4 });
-    }
+    const num = jg.numero !== undefined ? `${jg.numero}` : jg.goleiro ? 'GOL' : '–';
+    if (jg.numero !== undefined) escrever(ctx, num, M + wNum / 2 - 8, meio - (st ? 30 : 26), `900 ${st ? 58 : 52}px ${F.numero}`, corNum, { alinhar: 'center' });
+    else escrever(ctx, num, M + wNum / 2 - 8, meio - 15, `700 28px ${F.rotulo}`, corNum, { alinhar: 'center', tr: 1.5 });
+    const fs = Math.min(st ? 46 : 42, h - 30);
+    const w = escrever(ctx, jg.nome.toUpperCase(), M + wNum + 46, meio - fs / 2 - 1, `${fs}px ${F.titulo}`, COR.texto, { max: 560 });
+    let sx = M + wNum + 46 + w + 18;
+    const ts = st ? 22 : 20;
+    if (jg.goleiro) sx += selo(ctx, F, 'GOLEIRO', sx, meio - (ts + 12) / 2, ts, COR.concreto, COR.profundo) + 10;
+    if (jg.capitao) selo(ctx, F, 'CAPITÃO', sx, meio - (ts + 12) / 2, ts, ouro(ctx, sx, meio, 120, 20), COR.profundo);
   }
-  if (st) escrever(ctx, `@COPAJUMENTUS · ${assinatura}`.toUpperCase(), M, 1530, `700 26px ${F.rotulo}`, txt, { tr: 1.8 });
-  else rodape(ctx, F, 1235, assinatura, txt, 760);
+  await rodapePeca(ctx, F, g);
 }
 
-async function caixaChave(
-  ctx: Ctx,
-  F: Fontes,
-  x: number,
-  y: number,
-  w: number,
-  rh: number,
-  fs: number,
-  rotulo: string,
-  j: JogoArte,
-) {
+async function caixaChave(ctx: Ctx, F: Fontes, x: number, y: number, w: number, rh: number, fs: number, rotulo: string, j: JogoArte, destaque = false) {
   const h = rh * 2 + 4;
-  escrever(ctx, rotulo.toUpperCase(), x, y - fs + 2, `700 ${fs - 10}px ${F.rotulo}`, COR.dourado, { tr: 1.6, max: w });
-  modulo(ctx, x, y, w, h);
+  escrever(ctx, rotulo.toUpperCase(), x, y - fs + 4, `700 ${fs - 10}px ${F.rotulo}`, COR.areia, { tr: 1.8, max: w });
+  modulo(ctx, x, y, w, h, { corte: 18, fundo: destaque ? 'rgba(6,18,42,0.95)' : COR.modulo });
+  if (destaque) {
+    ctx.save();
+    ctx.strokeStyle = COR.dourado;
+    ctx.lineWidth = 3;
+    caminhoCorte(ctx, x, y, w, h, 18);
+    ctx.stroke();
+    ctx.restore();
+  }
   const linhas: Array<[JogoArte['mandante'], number | undefined, boolean]> = [
     [j.mandante, j.penaltis ? j.penaltis[0] : j.golsMandante, j.vencedor === 'mandante'],
     [j.visitante, j.penaltis ? j.penaltis[1] : j.golsVisitante, j.vencedor === 'visitante'],
   ];
   for (const [i, [lado, gols, venceu]] of linhas.entries()) {
-    const yy = y + i * rh;
+    const yy = y + i * (rh + 4);
     ctx.save();
     if (j.vencedor && !venceu) ctx.globalAlpha = 0.5;
     const temTime = !!lado.escudo;
+    if (temTime) retangulo(ctx, x, yy, 6, rh, lado.cor);
     let xt = x + 18;
     if (temTime) {
-      await escudo(ctx, lado.escudo, x + 12, yy + 9, rh - 18);
-      xt = x + rh + 6;
+      await escudo(ctx, lado.escudo, x + 16, yy + 10, rh - 20);
+      xt = x + rh + 10;
     }
-    escrever(ctx, (temTime ? lado.nome : lado.texto).toUpperCase(), xt, yy + rh / 2 - fs / 2 - 1, temTime ? `${fs}px ${F.titulo}` : `700 ${fs - 4}px ${F.rotulo}`, temTime ? COR.texto : COR.concreto, {
+    escrever(ctx, (temTime ? lado.nome : lado.texto).toUpperCase(), xt, yy + rh / 2 - fs / 2 - 1, temTime ? `${fs}px ${F.titulo}` : `700 ${fs - 6}px ${F.rotulo}`, temTime ? COR.texto : COR.concreto, {
       max: x + w - rh - xt - 6,
     });
-    if (gols !== undefined) escrever(ctx, `${gols}`, x + w - rh / 2, yy + rh / 2 - (fs + 12) / 2, `900 ${fs + 12}px ${F.numero}`, COR.texto, { alinhar: 'center', dourado: venceu });
+    if (gols !== undefined) {
+      retangulo(ctx, x + w - rh, yy, rh, rh, venceu ? 'rgba(212,161,42,0.2)' : 'rgba(244,242,236,0.05)');
+      escrever(ctx, `${gols}`, x + w - rh / 2, yy + rh / 2 - (fs + 14) / 2, `900 ${fs + 14}px ${F.numero}`, COR.texto, { alinhar: 'center', dourado: venceu });
+    }
     ctx.restore();
   }
-  ctx.fillStyle = 'rgba(201,204,209,0.18)';
-  ctx.fillRect(x + 10, y + rh, w - 30, 1);
+  ctx.fillStyle = 'rgba(201,204,209,0.2)';
+  ctx.fillRect(x + 10, y + rh + 1, w - 20, 2);
 }
 
 function ligacao(ctx: Ctx, x1: number, y1: number, x2: number, y2: number) {
   const xm = Math.round((x1 + x2) / 2);
-  ctx.fillStyle = 'rgba(212,161,42,0.7)';
+  ctx.fillStyle = 'rgba(212,161,42,0.8)';
   ctx.fillRect(x1, y1, xm - x1, 3);
   ctx.fillRect(xm, Math.min(y1, y2), 3, Math.abs(y2 - y1) + 3);
   ctx.fillRect(xm, y2, x2 - xm, 3);
 }
 
 async function pecaChave(ctx: Ctx, F: Fontes, f: Formato, c: Record<number, JogoArte>, assinatura: string) {
-  const st = f === 'story';
+  const g = grade(f);
+  const st = g.st;
   await fundo(ctx, 'mata-mata', f);
-  const y0 = st ? 250 : 70;
-  await cabecalho(ctx, F, assinatura, y0);
-  escrever(ctx, 'MATA-MATA', M, y0 + (st ? 165 : 140), `${st ? 112 : 92}px ${F.titulo}`, COR.texto);
-  const [rh, fs, w] = st ? [96, 34, 290] : [76, 30, 290];
-  const xs = [80, 395, 710];
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, 'Dia 2 · Mata-mata', assinatura);
+  tituloPeca(ctx, F, g, 'Mata-mata', 'Rumo à final');
+  const [rh, fs, w] = st ? [96, 34, 292] : [80, 30, 292];
+  const xs = [M, M + 312, M + 624];
   const h = rh * 2 + 4;
-  const [top, gap] = st ? [640, 560] : [420, 420];
+  const top = g.c0 + (st ? 90 : 70);
+  const gap = st ? 500 : 430;
   const r1 = top;
   const r2 = top + gap;
-  const s1 = r1 - rh / 2;
-  const s2 = r2 - rh / 2;
+  const s1 = r1 + rh;
+  const s2 = r2 - rh;
   const fy = (s1 + s2) / 2;
-  const ty = fy + h + (st ? 190 : 130);
+  const ty = fy + h + (st ? 200 : 150);
   const rot = (n: number) => {
     const j = c[n];
-    const hora = j.encerrado ? '' : ` · ${horaDe(j)}`;
-    return `J${n} · ${j.rotulo}${hora}`;
+    return `J${n} · ${j.rotulo}${j.encerrado ? '' : ` · ${horaDe(j)}`}`;
   };
-  // J29 alimenta a J31 e a J30 alimenta a J32 (regulamento.ts).
   await caixaChave(ctx, F, xs[0], r1, w, rh, fs, rot(29), c[29]);
   await caixaChave(ctx, F, xs[0], r2, w, rh, fs, rot(30), c[30]);
   await caixaChave(ctx, F, xs[1], s1, w, rh, fs, rot(31), c[31]);
   await caixaChave(ctx, F, xs[1], s2, w, rh, fs, rot(32), c[32]);
-  await caixaChave(ctx, F, xs[2], fy, w, rh, fs, rot(34), c[34]);
+  await caixaChave(ctx, F, xs[2], fy, w, rh, fs, rot(34), c[34], true);
   await caixaChave(ctx, F, xs[2], ty, w, rh, fs, rot(33), c[33]);
-  ligacao(ctx, xs[0] + w, r1 + rh / 2, xs[1], s1 + rh + rh / 2);
-  ligacao(ctx, xs[0] + w, r2 + rh / 2, xs[1], s2 + rh + rh / 2);
-  ligacao(ctx, xs[1] + w, s1 + rh, xs[2], fy + rh / 2);
-  ligacao(ctx, xs[1] + w, s2 + rh, xs[2], fy + rh + rh / 2);
-  const nota = 'Empate vai para os pênaltis';
-  if (st) escrever(ctx, nota.toUpperCase(), L / 2, 1540, `700 28px ${F.rotulo}`, COR.texto, { alinhar: 'center', tr: 2 });
-  else rodape(ctx, F, 1255, nota);
+  // J29 alimenta a J31 (vaga de baixo) e a J30 alimenta a J32 (vaga de baixo).
+  ligacao(ctx, xs[0] + w, r1 + h / 2, xs[1], s1 + rh + 4 + rh / 2);
+  ligacao(ctx, xs[0] + w, r2 + h / 2, xs[1], s2 + rh + 4 + rh / 2);
+  ligacao(ctx, xs[1] + w, s1 + h / 2, xs[2], fy + rh / 2);
+  ligacao(ctx, xs[1] + w, s2 + h / 2, xs[2], fy + rh + 4 + rh / 2);
+  await rodapePeca(ctx, F, g, { nota: 'Empate no tempo normal vai para os pênaltis' });
 }
 
 async function pecaMelhor(ctx: Ctx, F: Fontes, f: Formato, m: MelhorDaPartidaArte, assinatura: string) {
-  const st = f === 'story';
-  const k = st ? 1.15 : 1;
+  const g = grade(f);
+  const st = g.st;
   await fundo(ctx, 'melhor-da-partida', f);
+  vinheta(ctx, g);
   const j = m.jogo;
-  await cabecalho(ctx, F, `${j.rotulo}${j.numero !== undefined ? ` · Jogo ${j.numero}` : ''}`, st ? 250 : 70);
-  const ny = st ? 560 : 250;
-  escrever(ctx, 'MELHOR DA PARTIDA', L / 2, ny, `700 ${Math.round(30 * k)}px ${F.rotulo}`, COR.areia, { alinhar: 'center', tr: 5 });
-  escrever(ctx, m.nome.toUpperCase(), L / 2, ny + 46 * k, `${Math.round(150 * k)}px ${F.titulo}`, COR.texto, { alinhar: 'center', max: L - 2 * M, sombra: true });
-  const extra = [m.gols ? `${m.gols} ${m.gols === 1 ? 'gol' : 'gols'}` : '', m.assistencias ? `${m.assistencias} ${m.assistencias === 1 ? 'assist.' : 'assist.'}` : ''].filter(Boolean).join(' · ');
-  const placar = j.golsMandante !== undefined ? `${j.mandante.nome} ${j.golsMandante} × ${j.golsVisitante} ${j.visitante.nome}` : `${j.mandante.nome} × ${j.visitante.nome}`;
-  escrever(ctx, `${placar}${extra ? ` · ${extra}` : ''}`.toUpperCase(), L / 2, ny + 220 * k, `700 ${Math.round(28 * k)}px ${F.rotulo}`, COR.texto, { alinhar: 'center', tr: 1.6, max: L - 2 * M });
-  const cs = st ? 360 : 300;
-  await escudo(ctx, m.equipe.escudo, L / 2 - cs / 2, st ? 990 : 735, cs, true);
-  if (st) await placaEM(ctx, F, 340, 1450, 400, 110, 'Oferecimento');
-  else {
-    await placaEM(ctx, F, 380, 1092, 320, 100, 'Oferecimento', 20);
-    rodape(ctx, F, 1255, assinatura);
+  await moldura(ctx, F, g, `${j.rotulo}${j.numero !== undefined ? ` · Jogo ${j.numero}` : ''}`, assinatura);
+  const ky = g.tituloY - (st ? 10 : 20);
+  const kt = st ? 30 : 28;
+  ctx.font = `700 ${kt}px ${F.rotulo}`;
+  tracking(ctx, 1.5);
+  const kw = ctx.measureText('MELHOR DA PARTIDA').width + kt;
+  tracking(ctx, 0);
+  selo(ctx, F, 'MELHOR DA PARTIDA', L / 2 - kw / 2, ky, kt, ouro(ctx, L / 2 - kw / 2, ky, kw, 40), COR.profundo);
+  const tamNome = st ? 200 : 170;
+  escrever(ctx, m.nome.toUpperCase(), L / 2, ky + (st ? 80 : 72), `${tamNome}px ${F.titulo}`, COR.texto, { alinhar: 'center', max: L - 2 * M, sombra: true });
+  // números do jogador, logo abaixo do nome
+  const stats: string[] = [];
+  if (m.gols) stats.push(`${m.gols} ${m.gols === 1 ? 'gol' : 'gols'}`);
+  if (m.assistencias) stats.push(`${m.assistencias} ${m.assistencias === 1 ? 'assistência' : 'assistências'}`);
+  const sy = ky + (st ? 80 : 72) + tamNome * 1.08;
+  if (stats.length) escrever(ctx, stats.join('  ·  ').toUpperCase(), L / 2, sy, `700 ${st ? 34 : 30}px ${F.rotulo}`, COR.areia, { alinhar: 'center', tr: 3 });
+  // escudo no holofote do fundo
+  const ph = st ? 120 : 100;
+  const py = g.c1 - ph;
+  const es = st ? 420 : 340;
+  const ey = py - es - (st ? 100 : 72);
+  const halo = ctx.createRadialGradient(L / 2, ey + es * 0.55, 20, L / 2, ey + es * 0.55, es * 0.8);
+  halo.addColorStop(0, comAlfa(m.equipe.corPrimaria, 0.45));
+  halo.addColorStop(1, comAlfa(m.equipe.corPrimaria, 0));
+  ctx.fillStyle = halo;
+  ctx.fillRect(L / 2 - es, ey - es / 3, es * 2, es * 1.7);
+  await escudo(ctx, m.equipe.escudo, L / 2 - es / 2, ey, es, true);
+  escrever(ctx, m.equipe.nome.toUpperCase(), L / 2, ey + es + 18, `700 ${st ? 32 : 28}px ${F.rotulo}`, COR.texto, { alinhar: 'center', tr: 4 });
+  // placar do jogo
+  const pw = L - 2 * M;
+  modulo(ctx, M, py, pw, ph, { corte: 20, filete: false });
+  ctx.save();
+  caminhoCorte(ctx, M, py, pw, ph, 20);
+  ctx.clip();
+  brilhoDeTime(ctx, M, py, pw * 0.4, ph, j.mandante.cor, true, 0.45);
+  brilhoDeTime(ctx, M + pw * 0.6, py, pw * 0.4, ph, j.visitante.cor, false, 0.45);
+  ctx.restore();
+  retangulo(ctx, M, py + ph - 4, pw, 4, ouro(ctx, M, py + ph - 4, pw, 4));
+  const e2 = ph - 30;
+  await escudo(ctx, j.mandante.escudo, M + 22, py + 15, e2);
+  escrever(ctx, j.mandante.nome.toUpperCase(), M + 22 + e2 + 16, py + ph / 2 - 20, `${st ? 40 : 36}px ${F.titulo}`, COR.texto, { max: 280 });
+  await escudo(ctx, j.visitante.escudo, L - M - 22 - e2, py + 15, e2);
+  escrever(ctx, j.visitante.nome.toUpperCase(), L - M - 22 - e2 - 16, py + ph / 2 - 20, `${st ? 40 : 36}px ${F.titulo}`, COR.texto, { alinhar: 'right', max: 280 });
+  const pl = j.golsMandante !== undefined ? `${j.golsMandante} – ${j.golsVisitante}` : horaDe(j);
+  escrever(ctx, pl, L / 2, py + ph / 2 - (st ? 40 : 34), `900 ${st ? 76 : 66}px ${F.numero}`, '', { alinhar: 'center', dourado: true });
+  await rodapePeca(ctx, F, g);
+}
+
+/** Seleção da Copa no campo, 1 goleiro e 7 de linha (3-3-1). */
+const POSICOES_SELECAO: ReadonlyArray<[number, number]> = [
+  [540, 1040],
+  [235, 850],
+  [540, 820],
+  [845, 850],
+  [235, 620],
+  [540, 590],
+  [845, 620],
+  [540, 390],
+];
+
+async function pecaSelecao(ctx: Ctx, F: Fontes, jogadores: JogadorSelecaoArte[], subtitulo: string, assinatura: string) {
+  const f: Formato = 'feed';
+  const g = grade(f);
+  await fundo(ctx, 'campo', f);
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, subtitulo, assinatura);
+  tituloPeca(ctx, F, g, 'Seleção da Copa');
+  for (const [i, jg] of jogadores.slice(0, POSICOES_SELECAO.length).entries()) {
+    const [x, y] = POSICOES_SELECAO[i];
+    const w = 250;
+    const ch = 58;
+    // halo na cor do time atrás do escudo
+    const halo = ctx.createRadialGradient(x, y - 40, 10, x, y - 40, 90);
+    halo.addColorStop(0, comAlfa(jg.equipe.corPrimaria, 0.55));
+    halo.addColorStop(1, comAlfa(jg.equipe.corPrimaria, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 100, y - 130, 200, 180);
+    await escudo(ctx, jg.equipe.escudo, x - 50, y - 92, 100, true);
+    modulo(ctx, x - w / 2, y + 16, w, ch, { corte: 14 });
+    retangulo(ctx, x - w / 2, y + 16, 6, ch - 4, jg.equipe.corPrimaria);
+    escrever(ctx, jg.nome.toUpperCase(), x + 3, y + 16 + ch / 2 - 18, `34px ${F.titulo}`, COR.texto, { alinhar: 'center', max: w - 28 });
+    if (jg.goleiro) escrever(ctx, 'GOLEIRO', x, y + 16 + ch + 8, `700 18px ${F.rotulo}`, COR.areia, { alinhar: 'center', tr: 2 });
   }
+  await rodapePeca(ctx, F, g, { nota: 'Escolha da organização' });
+}
+
+async function pecaCampeao(ctx: Ctx, F: Fontes, f: Formato, c: CampeaoArte, assinatura: string) {
+  const g = grade(f);
+  const st = g.st;
+  await fundo(ctx, 'campeao', f);
+  vinheta(ctx, g);
+  await moldura(ctx, F, g, 'Final · Jogo 34', assinatura);
+  const ty = g.tituloY - (st ? 0 : 20);
+  escrever(ctx, 'CAMPEÃO', L / 2, ty, `${st ? 200 : 170}px ${F.titulo}`, '', { alinhar: 'center', dourado: true, sombra: true });
+  const es = st ? 420 : 330;
+  const ey = ty + (st ? 250 : 210);
+  const halo = ctx.createRadialGradient(L / 2, ey + es / 2, 20, L / 2, ey + es / 2, es * 0.85);
+  halo.addColorStop(0, 'rgba(255,224,138,0.45)');
+  halo.addColorStop(1, 'rgba(255,224,138,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(L / 2 - es, ey - es / 2, es * 2, es * 2);
+  await escudo(ctx, c.campeao.escudo, L / 2 - es / 2, ey, es, true);
+  escrever(ctx, c.campeao.nome.toUpperCase(), L / 2, ey + es + 20, `${st ? 112 : 92}px ${F.titulo}`, COR.texto, { alinhar: 'center', max: L - 2 * M, sombra: true });
+  const fj = c.final;
+  const placar = `Final: ${fj.mandante.nome} ${fj.golsMandante ?? 0} × ${fj.golsVisitante ?? 0} ${fj.visitante.nome}${fj.penaltis ? ` (pên. ${fj.penaltis[0]}–${fj.penaltis[1]})` : ''}`;
+  const py = ey + es + (st ? 150 : 124);
+  escrever(ctx, placar.toUpperCase(), L / 2, py, `700 ${st ? 28 : 25}px ${F.rotulo}`, COR.areia, { alinhar: 'center', tr: 1.6, max: L - 2 * M });
+  // vice e terceiro em cartões
+  const outros: Array<[string, EquipeArte]> = [['Vice', c.vice]];
+  if (c.terceiro) outros.push(['3º lugar', c.terceiro]);
+  const cw = st ? 400 : 380;
+  const ch = st ? 104 : 88;
+  const tot = outros.length * cw + (outros.length - 1) * 24;
+  const cy = py + (st ? 70 : 56);
+  if (cy + ch <= g.c1 + 20) {
+    for (const [i, [r, e]] of outros.entries()) {
+      const cx = L / 2 - tot / 2 + i * (cw + 24);
+      modulo(ctx, cx, cy, cw, ch, { corte: 18 });
+      retangulo(ctx, cx, cy, 6, ch - 4, e.corPrimaria);
+      await escudo(ctx, e.escudo, cx + 20, cy + 12, ch - 28);
+      escrever(ctx, r.toUpperCase(), cx + ch + 6, cy + 14, `700 ${st ? 20 : 18}px ${F.rotulo}`, COR.areia, { tr: 2 });
+      escrever(ctx, e.nome.toUpperCase(), cx + ch + 6, cy + (st ? 42 : 36), `${st ? 40 : 34}px ${F.titulo}`, COR.texto, { max: cw - ch - 24 });
+    }
+  }
+  await rodapePeca(ctx, F, g, { oferecimento: 'Premiação' });
 }
 
 /** Imagem cortada para cobrir a área inteira (como `object-fit: cover`). */
@@ -709,55 +1095,6 @@ async function pecaCraque(ctx: Ctx, F: Fontes, m: MelhorDaPartidaArte, foto: str
   await placaEM(ctx, F, 340, 1556, 400, 108, 'Oferecimento', 24, COR.profundo);
 }
 
-/** Seleção da Copa no campo, 1 goleiro e 7 de linha (3-3-1). */
-const POSICOES_SELECAO: ReadonlyArray<[number, number]> = [
-  [540, 1140],
-  [250, 940],
-  [540, 900],
-  [830, 940],
-  [250, 680],
-  [540, 640],
-  [830, 680],
-  [540, 400],
-];
-
-async function pecaSelecao(ctx: Ctx, F: Fontes, jogadores: JogadorSelecaoArte[], subtitulo: string) {
-  const f: Formato = 'feed';
-  await fundo(ctx, 'campo', f);
-  const logo = await carregarImagem(LOGO);
-  if (logo) ctx.drawImage(logo, M, 12, 66, (logo.naturalHeight / logo.naturalWidth) * 66);
-  escrever(ctx, subtitulo.toUpperCase(), L - M, 40, `700 28px ${F.rotulo}`, COR.texto, { alinhar: 'right', tr: 2 });
-  modulo(ctx, M, 150, 660, 124);
-  escrever(ctx, 'SELEÇÃO DA COPA', 110, 170, `84px ${F.titulo}`, COR.texto, { max: 610 });
-  for (const [i, jg] of jogadores.slice(0, POSICOES_SELECAO.length).entries()) {
-    const [x, y] = POSICOES_SELECAO[i];
-    await escudo(ctx, jg.equipe.escudo, x - 43, y - 70, 86, true);
-    const w = 230;
-    retangulo(ctx, x - w / 2, y + 22, w, 46, 'rgba(6,18,42,0.9)');
-    retangulo(ctx, x - w / 2, y + 65, w, 3, i === 0 ? '#F2CB57' : COR.dourado);
-    escrever(ctx, jg.nome.toUpperCase(), x, y + 28, `30px ${F.titulo}`, COR.texto, { alinhar: 'center', max: w - 16 });
-  }
-  rodape(ctx, F, 1255, 'Escolha da organização');
-}
-
-async function pecaCampeao(ctx: Ctx, F: Fontes, f: Formato, c: CampeaoArte, assinatura: string) {
-  const st = f === 'story';
-  const k = st ? 1.2 : 1;
-  await fundo(ctx, 'campeao', f);
-  await cabecalho(ctx, F, assinatura, st ? 250 : 70);
-  const ty = st ? 430 : 245;
-  escrever(ctx, 'CAMPEÃO', L / 2, ty, `${Math.round(170 * k)}px ${F.titulo}`, '', { alinhar: 'center', dourado: true });
-  const es = Math.round(330 * k);
-  await escudo(ctx, c.campeao.escudo, L / 2 - es / 2, ty + 225 * k, es, true);
-  escrever(ctx, c.campeao.nome.toUpperCase(), L / 2, ty + 580 * k, `${Math.round(96 * k)}px ${F.titulo}`, COR.texto, { alinhar: 'center', max: L - 2 * M });
-  const fj = c.final;
-  const placar = `Final: ${fj.mandante.nome} ${fj.golsMandante ?? 0} × ${fj.golsVisitante ?? 0} ${fj.visitante.nome}${fj.penaltis ? ` (pên. ${fj.penaltis[0]}–${fj.penaltis[1]})` : ''}`;
-  escrever(ctx, placar.toUpperCase(), L / 2, ty + 690 * k, `700 ${Math.round(28 * k)}px ${F.rotulo}`, COR.areia, { alinhar: 'center', tr: 1.6, max: L - 2 * M });
-  const podio = `Vice: ${c.vice.nome}${c.terceiro ? ` · 3º lugar: ${c.terceiro.nome}` : ''}`;
-  escrever(ctx, podio.toUpperCase(), L / 2, ty + 735 * k, `700 ${Math.round(24 * k)}px ${F.rotulo}`, COR.concreto, { alinhar: 'center', tr: 1.4, max: L - 2 * M });
-  if (st) await placaEM(ctx, F, 340, 1440, 400, 110, 'Premiação oferecida por');
-  else await placaEM(ctx, F, 380, 1075, 320, 100, 'Premiação oferecida por', 20);
-}
 
 // ---------- regulamento (feed, em páginas) ----------
 
@@ -884,7 +1221,7 @@ export async function desenharPeca(canvas: HTMLCanvasElement, p: Peca, f: Format
     case 'craque':
       return pecaCraque(ctx, F, p.dados, p.foto);
     case 'selecao':
-      return pecaSelecao(ctx, F, p.jogadores, p.subtitulo);
+      return pecaSelecao(ctx, F, p.jogadores, p.subtitulo, assinatura);
     case 'campeao':
       return pecaCampeao(ctx, F, f, p.dados, assinatura);
     case 'regulamento':

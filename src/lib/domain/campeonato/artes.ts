@@ -427,6 +427,8 @@ export interface JogadorElencoArte {
   nome: string;
   goleiro: boolean;
   capitao: boolean;
+  /** Número da camisa, quando já foi lançado. */
+  numero?: number;
 }
 
 export interface ElencoArte {
@@ -439,7 +441,7 @@ export function elencosArte(c: Campeonato): ElencoArte[] {
   return c.equipes.map((e) => {
     const jogadores = c.jogadores
       .filter((j) => j.equipeId === e.id)
-      .map((j) => ({ id: j.id, nome: nomeDoJogador(j), goleiro: ehGoleiro(j.posicao), capitao: j.id === e.capitaoId }))
+      .map((j) => ({ id: j.id, nome: nomeDoJogador(j), goleiro: ehGoleiro(j.posicao), capitao: j.id === e.capitaoId, numero: j.numero }))
       .sort((a, b) => Number(b.goleiro) - Number(a.goleiro) || Number(b.capitao) - Number(a.capitao) || a.nome.localeCompare(b.nome, 'pt-BR'));
     return { equipe: equipeArte(e), jogadores };
   });
