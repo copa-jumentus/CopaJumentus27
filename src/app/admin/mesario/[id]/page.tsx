@@ -10,6 +10,7 @@ import { carregarCampeonato } from '@/lib/repo/campeonato-repo';
 import { goleiroDaPartida } from '@/lib/domain/campeonato/rankings';
 import { calcularSuspensoes, ordenarPartidas } from '@/lib/domain/campeonato/suspensoes';
 import type { Equipe } from '@/lib/domain/campeonato/tipos';
+import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Modo Mesário — Copa Jumentus' };
@@ -48,7 +49,7 @@ export default async function Mesario({ params }: { params: Promise<{ id: string
     .filter((j) => j.equipeId === p.mandanteId || j.equipeId === p.visitanteId)
     .map((j) => ({
       id: j.id,
-      nome: j.nome,
+      nome: nomeDoJogador(j),
       numero: j.numero,
       lado: j.equipeId === p.mandanteId ? ('mandante' as const) : ('visitante' as const),
       goleiro: j.posicao === 'GOL',

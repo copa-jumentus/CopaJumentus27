@@ -6,6 +6,7 @@
 import { normalizarProgramacao, programacaoPadrao } from './programacao';
 import { aplicarComando, type ComandoRelogio, ErroDoJogo, RELOGIO_INICIAL } from './relogio';
 import { ehGol, TIPOS_EVENTO, type Campeonato, type Partida, type StatusPartida, type TipoEvento } from './tipos';
+import { nomeDoJogador } from './nomes';
 
 export const NOME_EVENTO: Record<TipoEvento, string> = {
   gol: 'Gol',
@@ -81,7 +82,7 @@ export function lancarEvento(c: Campeonato, partidaId: string, d: DadosEvento): 
     const goleiro = jogador.equipeId === p.mandanteId ? p.goleiroMandanteId : p.goleiroVisitanteId;
     if (goleiro && goleiro !== jogador.id) throw new ErroDoJogo('Defesa é do goleiro registrado nesta partida.');
   }
-  const cartao = problemaDoCartao(p, jogador.id, tipo, jogador.nome);
+  const cartao = problemaDoCartao(p, jogador.id, tipo, nomeDoJogador(jogador));
   if (cartao) throw new ErroDoJogo(cartao);
   const assistente = c.jogadores.find((j) => j.id === d.assistenciaId);
   p.eventos.push({
@@ -103,8 +104,8 @@ export function lancarEvento(c: Campeonato, partidaId: string, d: DadosEvento): 
   if (lado === 'mandante') p.golsMandante += 1;
   if (lado === 'visitante') p.golsVisitante += 1;
   if (p.status === 'agendada') p.status = 'ao-vivo';
-  if (expulsoPorAmarelos) return `Segundo amarelo · ${jogador.nome}: expulso (vermelho). Placar ${p.golsMandante}:${p.golsVisitante}.`;
-  return `${NOME_EVENTO[tipo]} · ${jogador.nome}. Placar ${p.golsMandante}:${p.golsVisitante}.`;
+  if (expulsoPorAmarelos) return `Segundo amarelo · ${nomeDoJogador(jogador)}: expulso (vermelho). Placar ${p.golsMandante}:${p.golsVisitante}.`;
+  return `${NOME_EVENTO[tipo]} · ${nomeDoJogador(jogador)}. Placar ${p.golsMandante}:${p.golsVisitante}.`;
 }
 
 /** Apaga um evento e desconta o gol. Evento que já não existe: nada a fazer. */

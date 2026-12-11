@@ -6,6 +6,7 @@
 import { lerRelogio, type AcaoRelogio, type LeituraRelogio, type Relogio, aplicarComando, RELOGIO_INICIAL } from './relogio';
 import { acharPartida, apagarEvento, comandarRelogio, definirPenaltis, duracaoDoTempo, ladoQueMarca, lancarEvento, mudarStatus, NOME_EVENTO } from './sumula';
 import type { Campeonato, StatusPartida, TipoEvento } from './tipos';
+import { nomeDoJogador } from './nomes';
 
 interface OperacaoBase {
   /** Id da operação, gerado no celular. Num lançamento, vira o id do evento. */
@@ -80,7 +81,7 @@ export interface EstadoMesario {
 
 export function estadoMesario(c: Campeonato, partidaId: string, agoraServidor: number): EstadoMesario {
   const p = acharPartida(c, partidaId);
-  const nome = new Map(c.jogadores.map((j) => [j.id, j.nome]));
+  const nome = new Map(c.jogadores.map((j) => [j.id, nomeDoJogador(j)]));
   const ladoDe = (equipeId: string): 'mandante' | 'visitante' => (equipeId === p.mandanteId ? 'mandante' : 'visitante');
   return {
     partidaId: p.id,

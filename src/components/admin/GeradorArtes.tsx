@@ -26,6 +26,7 @@ import type { SecaoRegulamento } from '@/lib/domain/campeonato/regulamento';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
 import { ehGoleiro } from '@/lib/domain/tipos';
 import { criarZip } from '@/lib/zip';
+import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 
 type IdSecao =
   | 'resultados'
@@ -406,7 +407,7 @@ export function GeradorArtes({ c, assinatura, regulamento }: { c: Campeonato; as
       case 'mata-mata':
         return `O mata-mata da ${assinatura}. ${tag}`;
       case 'melhor':
-        return `${foto ? 'Craque do jogo' : 'Melhor da partida'}: ${c.jogadores.find((j) => j.id === jogador)?.nome ?? ''}. Oferecimento EM Empreendimentos. ${tag}`;
+        return `${foto ? 'Craque do jogo' : 'Melhor da partida'}: ${nomeDoJogador(c.jogadores.find((j) => j.id === jogador) ?? { nome: '' })}. Oferecimento EM Empreendimentos. ${tag}`;
       case 'selecao':
         return `A Seleção da ${assinatura}. ${tag}`;
       case 'campeao':
@@ -672,7 +673,7 @@ export function GeradorArtes({ c, assinatura, regulamento }: { c: Campeonato; as
                           .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
                           .map((j) => (
                             <option key={j.id} value={j.id}>
-                              {j.nome} · {siglaDe(j.equipeId)}
+                              {nomeDoJogador(j)} · {siglaDe(j.equipeId)}
                             </option>
                           ))}
                       </select>

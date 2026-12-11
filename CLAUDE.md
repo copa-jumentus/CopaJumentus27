@@ -21,7 +21,7 @@ Há **contas de admin**, só para a organização (decisão do operador em 17/11
 ## 2. Escopo
 
 ### Fase 1 — Sorteio (escopo atual, único que deve ser implementado agora)
-1. Cadastro/edição do **elenco**: cada inscrito com nome, apelido, nível em estrelas e a marca **"Goleiro"** (decisão do operador em 18/11/2026: a posição de linha ZAG/MEI/ATA saiu da inscrição). O **número** e o **nome na camisa** não são pedidos na inscrição: são lançados depois, em Admin › Equipes, quando os times estiverem montados (nome na camisa pedido pelo operador em 10/12/2026; `jogador.nome_camisa`, gravado em caixa alta, vazio = a definir).
+1. Cadastro/edição do **elenco**: cada inscrito com nome, apelido, nível em estrelas e a marca **"Goleiro"** (decisão do operador em 18/11/2026: a posição de linha ZAG/MEI/ATA saiu da inscrição). O **número** e o **nome na camisa** não são pedidos na inscrição: são lançados depois, em Admin › Equipes, quando os times estiverem montados (nome na camisa pedido pelo operador em 10/12/2026; `jogador.nome_camisa`, gravado em caixa alta, vazio = a definir). Onde o campeonato mostra jogador (elencos, súmula, Modo Mesário, telão, rankings e artes), aparece o nome na camisa e, sem ele, o do cadastro (`nomeDoJogador`, `lib/domain/campeonato/nomes.ts`); inscrições, sorteio, cerimônia, pagamentos e o próprio Admin › Equipes continuam com o nome do cadastro.
 2. **Times**: são as equipes do campeonato e começam vazios. **Não há capitão fixo** (decisão do operador em 18/11/2026): depois do sorteio, cada time escolhe o seu capitão e um admin o registra em Admin › Equipes.
 3. **Sorteio com composição idêntica** dos jogadores de linha entre os times (§3.3).
 4. **Sorteio separado de goleiros**: segunda etapa, 1 goleiro por time.

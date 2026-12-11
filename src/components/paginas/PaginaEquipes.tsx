@@ -4,6 +4,7 @@ import { Cabecalho, Escudo, IconeLuva, SeloCapitao } from '@/components/campeona
 import { fundoVisivel, textoSobre } from '@/lib/campeonato/cores';
 import { suspensoes } from '@/lib/campeonato/consultas';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
+import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 
 const ORDEM_POSICAO = { GOL: 0, LIN: 1, ZAG: 1, MEI: 1, ATA: 1 } as const;
 
@@ -84,7 +85,7 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
                       </span>
 
                       <span className="min-w-0 flex-1 truncate font-mono text-base font-bold uppercase tracking-wide text-text-1">
-                        {j.nome}
+                        {nomeDoJogador(j)}
                       </span>
 
                       {situacao.get(j.id)?.suspenso && (

@@ -3,6 +3,7 @@
 import type { Campeonato, EventoPartida, Partida } from '@/lib/domain/campeonato/tipos';
 import { goleiroDaPartida } from '@/lib/domain/campeonato/rankings';
 import { Cartao } from './ui';
+import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 
 function Icone({ tipo }: { tipo: EventoPartida['tipo'] }) {
   if (tipo === 'amarelo') return <Cartao cor="amarelo" />;
@@ -51,7 +52,10 @@ export function Sumula({
   /** Botão extra por evento (ex.: remover, no admin). */
   acao?: (evento: EventoPartida) => React.ReactNode;
 }) {
-  const nome = (id?: string) => campeonato.jogadores.find((j) => j.id === id)?.nome ?? '—';
+  const nome = (id?: string) => {
+    const j = campeonato.jogadores.find((x) => x.id === id);
+    return j ? nomeDoJogador(j) : '—';
+  };
   const eventos = [...partida.eventos].sort((a, b) => (a.minuto ?? 999) - (b.minuto ?? 999));
   const goleiroM = goleiroDaPartida(partida, 'mandante', campeonato.jogadores);
   const goleiroV = goleiroDaPartida(partida, 'visitante', campeonato.jogadores);

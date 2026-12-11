@@ -6,6 +6,7 @@ import { fundoVisivel } from '@/lib/campeonato/cores';
 import { indices } from '@/lib/campeonato/consultas';
 import { artilharia, assistencias, cartoes, goleiros } from '@/lib/domain/campeonato/rankings';
 import type { Campeonato, LinhaRankingManual } from '@/lib/domain/campeonato/tipos';
+import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 
 export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string; fase?: string }) {
   const { equipe, jogador } = indices(c);
@@ -15,7 +16,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
   const quem = (it: { jogadorId: string; nome?: string; equipeId?: string }) => {
     const j = jogador.get(it.jogadorId);
     const equipeId = it.equipeId ?? j?.equipeId;
-    return { nome: it.nome ?? j?.nome, e: equipeId ? equipe.get(equipeId) : undefined };
+    return { nome: it.nome ?? (j ? nomeDoJogador(j) : undefined), e: equipeId ? equipe.get(equipeId) : undefined };
   };
 
   const linhaJogador = (it: { jogadorId: string; nome?: string; equipeId?: string }) => {

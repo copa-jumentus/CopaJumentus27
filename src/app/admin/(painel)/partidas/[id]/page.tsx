@@ -9,6 +9,7 @@ import { calcularSuspensoes, ordenarPartidas } from '@/lib/domain/campeonato/sus
 import { type Equipe, type JogadorCampeonato, type Partida, type StatusPartida } from '@/lib/domain/campeonato/tipos';
 import { campeonatoDoAdmin } from '@/lib/campeonato/selecao';
 import { adicionarEvento, ajustarPlacar, definirGoleiro, definirStatus, remarcarPartidaAcao, removerEvento } from '../../../acoes';
+import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 
 export const dynamic = 'force-dynamic';
 
@@ -219,7 +220,7 @@ function FormEvento({
   return (
     <Secao titulo={equipe.nome}>
       {fora.length > 0 && (
-        <Aviso tipo="info" texto={`Suspensos neste jogo: ${fora.map((j) => j.nome).join(', ')}.`} />
+        <Aviso tipo="info" texto={`Suspensos neste jogo: ${fora.map((j) => nomeDoJogador(j)).join(', ')}.`} />
       )}
       <form action={definirGoleiro} className="mb-4 flex items-end gap-2 border-b border-hud pb-4">
         <input type="hidden" name="volta" value={volta} />
@@ -228,10 +229,10 @@ function FormEvento({
         <label className="flex-1">
           <span className="rotulo-campo">Goleiro nesta partida{!registrado && goleiro ? ' (do elenco, não registrado)' : ''}</span>
           <select name="jogadorId" className="campo" defaultValue={registrado ?? ''}>
-            <option value="">{goleiro && !registrado ? `Automático: ${jogadores.find((j) => j.id === goleiro)?.nome}` : 'Não definido'}</option>
+            <option value="">{goleiro && !registrado ? `Automático: ${nomeDoJogador(jogadores.find((j) => j.id === goleiro) ?? { nome: '' })}` : 'Não definido'}</option>
             {jogadores.map((j) => (
               <option key={j.id} value={j.id}>
-                {j.nome}
+                {nomeDoJogador(j)}
                 {j.posicao === 'GOL' ? ' (GOL)' : ''}
               </option>
             ))}
@@ -249,7 +250,7 @@ function FormEvento({
           partidaId={partidaId}
           volta={volta}
           goleiroId={goleiro}
-          jogadores={jogadores.map((j) => ({ id: j.id, nome: j.nome, numero: j.numero, goleiro: j.posicao === 'GOL', suspenso: suspensos.has(j.id) }))}
+          jogadores={jogadores.map((j) => ({ id: j.id, nome: nomeDoJogador(j), numero: j.numero, goleiro: j.posicao === 'GOL', suspenso: suspensos.has(j.id) }))}
         />
       )}
     </Secao>

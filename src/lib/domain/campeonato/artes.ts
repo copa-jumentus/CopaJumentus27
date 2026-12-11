@@ -10,6 +10,7 @@ import { calcularClassificacao } from './classificacao';
 import { ETAPAS_MATA_MATA } from './modelo';
 import { artilharia, assistencias } from './rankings';
 import type { Campeonato, Equipe, EventoPartida, Partida } from './tipos';
+import { nomeDoJogador } from './nomes';
 
 export interface LadoArte {
   /** Sigla do time, ou a origem enquanto a vaga não estiver decidida ("3º Grupo Único"). */
@@ -120,7 +121,10 @@ const TIPO_LANCE: Partial<Record<EventoPartida['tipo'], LanceArte['tipo']>> = {
 };
 
 function lances(c: Campeonato, p: Partida): JogoArte['lances'] {
-  const nome = (id?: string) => c.jogadores.find((j) => j.id === id)?.nome;
+  const nome = (id?: string) => {
+    const j = c.jogadores.find((x) => x.id === id);
+    return j && nomeDoJogador(j);
+  };
   const res: JogoArte['lances'] = { mandante: [], visitante: [] };
   // Ordem do minuto; sem minuto, na ordem em que foi lançado, depois dos com minuto.
   const ordem = p.eventos.map((e, i) => ({ e, i })).sort((a, b) => (a.e.minuto ?? 999) - (b.e.minuto ?? 999) || a.i - b.i);
@@ -227,7 +231,7 @@ export function rankingArte(c: Campeonato, tipo: 'artilharia' | 'assistencias', 
     const jogador = c.jogadores.find((j) => j.id === item.jogadorId);
     const equipe = c.equipes.find((e) => e.id === jogador?.equipeId);
     const posicao = i > 0 && lista[i - 1].valor === item.valor ? itens[i - 1].posicao : i + 1;
-    itens.push({ posicao, nome: jogador?.nome ?? '—', sigla: equipe?.sigla ?? '', escudo: equipe?.escudo, cor: corDe(equipe), valor: item.valor });
+    itens.push({ posicao, nome: jogador ? nomeDoJogador(jogador) : '—', sigla: equipe?.sigla ?? '', escudo: equipe?.escudo, cor: corDe(equipe), valor: item.valor });
   });
   const encerrados = partidas.filter((p) => p.status === 'encerrada').length;
   return {
@@ -435,7 +439,7 @@ export function elencosArte(c: Campeonato): ElencoArte[] {
   return c.equipes.map((e) => {
     const jogadores = c.jogadores
       .filter((j) => j.equipeId === e.id)
-      .map((j) => ({ id: j.id, nome: j.nome, goleiro: ehGoleiro(j.posicao), capitao: j.id === e.capitaoId }))
+      .map((j) => ({ id: j.id, nome: nomeDoJogador(j), goleiro: ehGoleiro(j.posicao), capitao: j.id === e.capitaoId }))
       .sort((a, b) => Number(b.goleiro) - Number(a.goleiro) || Number(b.capitao) - Number(a.capitao) || a.nome.localeCompare(b.nome, 'pt-BR'));
     return { equipe: equipeArte(e), jogadores };
   });
@@ -484,7 +488,7 @@ export function jogadoresDaPartida(c: Campeonato, partidaId: string): Array<{ id
     return c.jogadores
       .filter((j) => j.equipeId === eid)
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
-      .map((j) => ({ id: j.id, nome: j.nome, sigla: e?.sigla ?? '' }));
+      .map((j) => ({ id: j.id, nome: nomeDoJogador(j), sigla: e?.sigla ?? '' }));
   });
 }
 
@@ -495,7 +499,7 @@ export function melhorDaPartidaArte(c: Campeonato, partidaId: string, jogadorId:
   if (!p || !j || !e) return null;
   const gols = p.eventos.filter((ev) => ev.jogadorId === j.id && (ev.tipo === 'gol' || ev.tipo === 'gol_penalti')).length;
   const assistencias = p.eventos.filter((ev) => ev.tipo === 'gol' && ev.assistenciaId === j.id).length;
-  return { jogo: jogoArte(c, p), nome: j.nome, equipe: equipeArte(e), gols, assistencias };
+  return { jogo: jogoArte(c, p), nome: nomeDoJogador(j), equipe: equipeArte(e), gols, assistencias };
 }
 
 /** Jogador escolhido para a Seleção da Copa (a organização escolhe na tela). */
@@ -508,5 +512,5 @@ export interface JogadorSelecaoArte {
 export function jogadorSelecaoArte(c: Campeonato, jogadorId: string): JogadorSelecaoArte | null {
   const j = c.jogadores.find((x) => x.id === jogadorId);
   const e = c.equipes.find((x) => x.id === j?.equipeId);
-  return j && e ? { nome: j.nome, equipe: equipeArte(e), goleiro: ehGoleiro(j.posicao) } : null;
+  return j && e ? { nome: nomeDoJogador(j), equipe: equipeArte(e), goleiro: ehGoleiro(j.posicao) } : null;
 }
