@@ -472,7 +472,7 @@ export function GeradorArtes({ c, assinatura, regulamento }: { c: Campeonato; as
         </ul>
       </nav>
 
-      <section className="hud-card hud-clip modulo relative grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]" aria-label={SECOES.find((s) => s.id === secao)?.nome}>
+      <section className="hud-card hud-clip modulo relative grid grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]" aria-label={SECOES.find((s) => s.id === secao)?.nome}>
         <div className="space-y-5">
           {(secao === 'resultados' || secao === 'melhor') && (
             <>
