@@ -178,13 +178,96 @@ function caminhoCorte(ctx: Ctx, x: number, y: number, w: number, h: number, cort
 }
 
 function modulo(ctx: Ctx, x: number, y: number, w: number, h: number, op: { corte?: number; fundo?: string; filete?: boolean } = {}) {
+  const corte = op.corte ?? 26;
   ctx.save();
-  caminhoCorte(ctx, x, y, w, h, op.corte ?? 26);
+  caminhoCorte(ctx, x, y, w, h, corte);
+  ctx.shadowColor = 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
   ctx.fillStyle = op.fundo ?? COR.modulo;
   ctx.fill();
+  ctx.restore();
+  vidro(ctx, x, y, w, h, corte);
+  ctx.save();
   if (op.filete !== false) {
     ctx.fillStyle = COR.dourado;
     ctx.fillRect(x, y + h - 4, w, 4);
+  }
+  ctx.restore();
+}
+
+/** Acabamento de vidro fosco (manual de marca): luz suave no topo e borda clara de 1 px. */
+function vidro(ctx: Ctx, x: number, y: number, w: number, h: number, corte = 0) {
+  ctx.save();
+  caminhoCorte(ctx, x, y, w, h, corte);
+  ctx.clip();
+  const luz = ctx.createLinearGradient(0, y, 0, y + Math.min(h, 120));
+  luz.addColorStop(0, 'rgba(255,255,255,0.075)');
+  luz.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = luz;
+  ctx.fillRect(x, y, w, Math.min(h, 120));
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(x, y, w - corte, 1.5);
+  ctx.restore();
+}
+
+/** Linha de tabela: fundo marinho com o mesmo vidro dos módulos. */
+function faixa(ctx: Ctx, x: number, y: number, w: number, h: number, cor: string) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 4;
+  ctx.fillStyle = cor;
+  ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  vidro(ctx, x, y, w, h);
+}
+
+/** Grão de filme (~5%) sobre a peça inteira, para unir fundo e módulos. Ruído fixo, sem sorteio. */
+let ladrilhoDeGrao: HTMLCanvasElement | null = null;
+function grao(ctx: Ctx, h: number) {
+  if (!ladrilhoDeGrao) {
+    ladrilhoDeGrao = document.createElement('canvas');
+    ladrilhoDeGrao.width = ladrilhoDeGrao.height = 200;
+    const c = ladrilhoDeGrao.getContext('2d');
+    if (!c) return;
+    const img = c.createImageData(200, 200);
+    let semente = 7;
+    for (let i = 0; i < img.data.length; i += 4) {
+      semente = (semente * 1664525 + 1013904223) >>> 0;
+      const v = semente >>> 24;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+      img.data[i + 3] = 255;
+    }
+    c.putImageData(img, 0, 0);
+  }
+  const padrao = ctx.createPattern(ladrilhoDeGrao, 'repeat');
+  if (!padrao) return;
+  ctx.save();
+  ctx.globalAlpha = 0.05;
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.fillStyle = padrao;
+  ctx.fillRect(0, 0, L, h);
+  ctx.restore();
+}
+
+/** Grupo de diagonais da marca (marinho, vermelho e dourado a 45°, subindo para a direita) no canto inferior direito. */
+function faixasDeCanto(ctx: Ctx, h: number) {
+  ctx.save();
+  const fitas: Array<[number, number, string | CanvasGradient]> = [
+    [90, 30, COR.marinho],
+    [124, 12, COR.vermelho],
+    [140, 6, ouro(ctx, L - 160, h - 160, 160, 160)],
+  ];
+  for (const [d, larg, cor] of fitas) {
+    ctx.beginPath();
+    ctx.moveTo(L - d, h);
+    ctx.lineTo(L, h - d);
+    ctx.lineTo(L, h - d + larg);
+    ctx.lineTo(L - d + larg, h);
+    ctx.closePath();
+    ctx.fillStyle = cor;
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -338,6 +421,7 @@ async function placaMarca(ctx: Ctx, x: number, y: number, w: number, h: number) 
 /** Rodapé: @copajumentus e o site à esquerda; "oferecimento" e a placa da EM à direita. */
 async function rodapePeca(ctx: Ctx, F: Fontes, g: Grade, op: { oferecimento?: string | false; nota?: string; cor?: string } = {}) {
   const cor = op.cor ?? COR.texto;
+  faixasDeCanto(ctx, g.H);
   retangulo(ctx, M, g.rod, L - 2 * M, 3, ouro(ctx, M, g.rod, L - 2 * M, 3));
   const y = g.rod + 26;
   escrever(ctx, '@COPAJUMENTUS', M, y, `700 ${g.st ? 32 : 30}px ${F.rotulo}`, cor, { tr: 2.2 });
@@ -402,6 +486,20 @@ function selo(ctx: Ctx, F: Fontes, texto: string, x: number, y: number, tam: num
   return w;
 }
 
+/** Nome de time centrado em `meio`; se não couber numa linha sem encolher demais, quebra em duas. */
+function nomeEmDuasLinhas(ctx: Ctx, F: Fontes, nome: string, x: number, meio: number, tam: number, larg: number, alinhar: CanvasTextAlign) {
+  ctx.font = `${tam}px ${F.titulo}`;
+  const partes = nome.split(' ');
+  if (ctx.measureText(nome).width * 0.8 <= larg || partes.length < 2) {
+    escrever(ctx, nome, x, meio - tam / 2 - 2, `${tam}px ${F.titulo}`, COR.texto, { alinhar, max: larg });
+    return;
+  }
+  const corte = Math.ceil(partes.length / 2);
+  const linhas = [partes.slice(0, corte).join(' '), partes.slice(corte).join(' ')];
+  const t2 = Math.round(tam * 0.92);
+  linhas.forEach((l, i) => escrever(ctx, l, x, meio - t2 + i * t2 * 0.98 - 2, `${t2}px ${F.titulo}`, COR.texto, { alinhar, max: larg }));
+}
+
 // ---------- peças ----------
 
 /** Uma linha de jogo (resultados): brilho de cada time nas pontas e o placar no centro. */
@@ -447,8 +545,7 @@ async function linhaDeJogo(ctx: Ctx, F: Fontes, j: JogoArte, y: number, h: numbe
     const ex = esq ? x + 28 : x + w - 40 - esc;
     await escudo(ctx, lado.escudo, ex, meio - esc / 2, esc, true);
     const larg = cx - caixa / 2 - 30 - (x + 28 + esc + 18);
-    if (esq) escrever(ctx, lado.nome.toUpperCase(), ex + esc + 18, meio - tam / 2 - 2, `${tam}px ${F.titulo}`, COR.texto, { max: larg });
-    else escrever(ctx, lado.nome.toUpperCase(), ex - 18, meio - tam / 2 - 2, `${tam}px ${F.titulo}`, COR.texto, { alinhar: 'right', max: larg });
+    nomeEmDuasLinhas(ctx, F, lado.nome.toUpperCase(), esq ? ex + esc + 18 : ex - 18, meio, tam, larg, esq ? 'left' : 'right');
     ctx.restore();
   }
 }
@@ -612,7 +709,7 @@ async function pecaClassificacao(ctx: Ctx, F: Fontes, f: Formato, c: Classificac
   let y = g.c0 + cab + gap;
   for (const [i, l] of c.linhas.entries()) {
     const zona = l.zona ? COR_ZONA[l.zona] : COR.concreto;
-    retangulo(ctx, M, y, L - 2 * M, h, i % 2 ? 'rgba(11,31,63,0.86)' : 'rgba(6,18,42,0.9)');
+    faixa(ctx, M, y, L - 2 * M, h, i % 2 ? 'rgba(11,31,63,0.86)' : 'rgba(6,18,42,0.9)');
     brilhoDeTime(ctx, M, y, 420, h, l.equipe.corPrimaria, true, 0.22);
     retangulo(ctx, xPts, y, wPts, h, 'rgba(212,161,42,0.14)');
     retangulo(ctx, M, y, 8, h, zona);
@@ -752,7 +849,7 @@ async function pecaRanking(ctx: Ctx, F: Fontes, f: Formato, r: RankingArte, assi
   const h = Math.min(st ? 112 : 96, (g.c1 - ly - gap * (n - 1)) / n);
   for (const [i, it] of resto.entries()) {
     const y = ly + i * (h + gap);
-    retangulo(ctx, M, y, L - 2 * M, h, i % 2 ? 'rgba(11,31,63,0.86)' : 'rgba(6,18,42,0.9)');
+    faixa(ctx, M, y, L - 2 * M, h, i % 2 ? 'rgba(11,31,63,0.86)' : 'rgba(6,18,42,0.9)');
     brilhoDeTime(ctx, M, y, 380, h, it.cor, true, 0.28);
     retangulo(ctx, M, y, 6, h, it.cor);
     const meio = y + h / 2;
@@ -858,9 +955,8 @@ async function caixaChave(ctx: Ctx, F: Fontes, x: number, y: number, w: number, 
       await escudo(ctx, lado.escudo, x + 16, yy + 10, rh - 20);
       xt = x + rh + 10;
     }
-    escrever(ctx, (temTime ? lado.nome : lado.texto).toUpperCase(), xt, yy + rh / 2 - fs / 2 - 1, temTime ? `${fs}px ${F.titulo}` : `700 ${fs - 6}px ${F.rotulo}`, temTime ? COR.texto : COR.concreto, {
-      max: x + w - rh - xt - 6,
-    });
+    if (temTime) nomeEmDuasLinhas(ctx, F, lado.nome.toUpperCase(), xt, yy + rh / 2 + 1, fs, x + w - rh - xt - 8, 'left');
+    else escrever(ctx, lado.texto.toUpperCase(), xt, yy + rh / 2 - fs / 2 - 1, `700 ${fs - 6}px ${F.rotulo}`, COR.concreto, { max: x + w - rh - xt - 6 });
     if (gols !== undefined) {
       retangulo(ctx, x + w - rh, yy, rh, rh, venceu ? 'rgba(212,161,42,0.2)' : 'rgba(244,242,236,0.05)');
       escrever(ctx, `${gols}`, x + w - rh / 2, yy + rh / 2 - (fs + 14) / 2, `900 ${fs + 14}px ${F.numero}`, COR.texto, { alinhar: 'center', dourado: venceu });
@@ -890,13 +986,13 @@ async function pecaChave(ctx: Ctx, F: Fontes, f: Formato, c: Record<number, Jogo
   const xs = [M, M + 312, M + 624];
   const h = rh * 2 + 4;
   const top = g.c0 + (st ? 90 : 70);
-  const gap = st ? 500 : 430;
+  const gap = st ? 440 : 430;
   const r1 = top;
   const r2 = top + gap;
   const s1 = r1 + rh;
   const s2 = r2 - rh;
   const fy = (s1 + s2) / 2;
-  const ty = fy + h + (st ? 200 : 150);
+  const ty = fy + h + (st ? 110 : 150);
   const rot = (n: number) => {
     const j = c[n];
     return `J${n} · ${j.rotulo}${j.encerrado ? '' : ` · ${horaDe(j)}`}`;
@@ -1157,8 +1253,8 @@ async function pecaRegulamento(ctx: Ctx, F: Fontes, paginas: SecaoRegulamento[][
   escrever(ctx, 'REGULAMENTO', M, 205, `100px ${F.titulo}`, NAV);
   let y = REG.topo;
   for (const s of paginas[pagina - 1] ?? []) {
-    escrever(ctx, s.titulo.toUpperCase(), REG.x, y, `700 ${REG.tamTitulo}px ${F.rotulo}`, '#9C6F14', { tr: 3 });
-    retangulo(ctx, REG.x, y + 30, REG.largura, 3, COR.dourado);
+    const wt = selo(ctx, F, s.titulo.toUpperCase(), REG.x, y - 4, REG.tamTitulo, NAV, COR.areia);
+    retangulo(ctx, REG.x + wt, y + 14, REG.largura - wt, 3, COR.dourado);
     y += 48;
     ctx.font = `500 ${REG.tamTexto}px ${F.texto}`;
     for (const it of s.itens) {
@@ -1201,6 +1297,11 @@ export async function desenharPeca(canvas: HTMLCanvasElement, p: Peca, f: Format
   const F = lerFontes();
   await esperarFontes(F);
   ctx.clearRect(0, 0, L, ALTURA[f]);
+  await desenharConteudo(ctx, F, p, f, assinatura);
+  if (p.tipo !== 'divulgacao') grao(ctx, ALTURA[f]);
+}
+
+async function desenharConteudo(ctx: Ctx, F: Fontes, p: Peca, f: Formato, assinatura: string) {
   switch (p.tipo) {
     case 'rodada':
       return pecaRodada(ctx, F, f, p.bloco, assinatura);
