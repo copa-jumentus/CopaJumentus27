@@ -6,20 +6,21 @@
 export const CATEGORIAS_GASTO = ['Campo', 'Arbitragem', 'Premiação', 'Fotografia', 'Água e descartáveis', 'Uniformes', 'Outros'] as const;
 /**
  * Cotas da edição 2027 (tabela aprovada pelo operador em 25/11/2026; o ombro esquerdo saiu
- * em 03/12/2026), na ordem de destaque, com o valor sugerido em centavos. Ombro esquerdo,
- * Mangas, Shorts e Apoio ficam no fim para dados antigos.
+ * em 03/12/2026 e voltou em 10/12/2026), na ordem de destaque, com o valor sugerido em
+ * centavos. Mangas, Shorts e Apoio ficam no fim para dados antigos.
  */
 export const COTAS_PADRAO = [
   ['Master (frente)', 60000],
   ['Costas (1)', 35000],
   ['Ombro direito', 25000],
+  ['Ombro esquerdo', 25000],
   ['Manga esquerda', 25000],
   ['Manga direita', 25000],
   ['Costas (2)', 30000],
   ['Calção', 25000],
   ['Premiação', 30000],
 ] as const;
-export const COTAS_PATROCINIO = [...COTAS_PADRAO.map(([cota]) => cota), 'Ombro esquerdo', 'Mangas', 'Shorts', 'Apoio'] as const;
+export const COTAS_PATROCINIO = [...COTAS_PADRAO.map(([cota]) => cota), 'Mangas', 'Shorts', 'Apoio'] as const;
 export const CATEGORIAS_ENTRADA = ['Doação', 'Rifa', 'Venda', 'Outros'] as const;
 
 export type StatusGasto = 'previsto' | 'pago';
