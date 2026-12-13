@@ -727,6 +727,18 @@ main:has(.tela-cheia) {
   .imprimivel h3 {
     background: #eeeeee !important;
   }
+  /* Elencos: 2 por linha, cada equipe inteira numa página; o texto sobre a cor do time mantém a cor do time. */
+  .grade-elencos {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .cabeca-equipe .titulo-hero,
+  .cabeca-equipe .numero,
+  .cabeca-equipe .font-mono {
+    color: var(--cor-texto-time) !important;
+  }
+  .numero-camisa {
+    color: var(--cor-numero) !important;
+  }
   table {
     min-width: 0 !important;
   }
