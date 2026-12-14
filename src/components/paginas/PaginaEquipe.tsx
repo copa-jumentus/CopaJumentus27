@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { LinhaPartida } from '@/components/campeonato/Partidas';
+import { LinhaPartida, partesDaData } from '@/components/campeonato/Partidas';
 import { Cartao, Escudo, IconeLuva, SeloCapitao, Vazio } from '@/components/campeonato/ui';
 import { comAlfa, fundoVisivel, textoSobre, tokensDaEquipe } from '@/lib/campeonato/cores';
 import { indices, suspensoes } from '@/lib/campeonato/consultas';
@@ -33,9 +33,10 @@ function SeloResultado({ r, tamanho = 'md' }: { r: Resultado; tamanho?: 'sm' | '
 }
 
 function Indicador({ valor, rotulo, destaque }: { valor: string | number; rotulo: string; destaque?: boolean }) {
+  const vazio = valor === 0 || valor === '0%';
   return (
     <div className="hud-card px-3 py-3 text-center">
-      <p className="numero text-3xl sm:text-4xl" style={{ color: destaque ? 'var(--accent)' : 'var(--text1)' }}>
+      <p className="numero text-3xl sm:text-4xl" style={{ color: vazio ? 'var(--text3)' : destaque ? 'var(--accent)' : 'var(--text1)' }}>
         {valor}
       </p>
       <p className="hud-label mt-1 !text-[11px]">{rotulo}</p>
@@ -56,6 +57,36 @@ function Destaque({ titulo, nome, valor, unidade }: { titulo: string; nome?: str
         <span className="hud-label !text-[10px]">{unidade}</span>
       </p>
     </div>
+  );
+}
+
+/** Faixa do próximo compromisso: adversário, dia, hora e campo. */
+function ProximoJogo({ c, e, partida, href }: { c: Campeonato; e: Campeonato['equipes'][number]; partida: Campeonato['partidas'][number]; href: string }) {
+  const advId = partida.mandanteId === e.id ? partida.visitanteId : partida.mandanteId;
+  const adv = c.equipes.find((x) => x.id === advId);
+  const { hora, dia } = partesDaData(partida.dataHora);
+  const aoVivo = partida.status === 'ao-vivo';
+  return (
+    <Link href={href} className="hud-card hud-clip group relative flex items-center gap-4 overflow-hidden px-4 py-3 transition hover:brightness-110 sm:px-5">
+      <span className="absolute inset-y-0 left-0 w-[4px]" style={{ background: 'var(--accent)' }} aria-hidden="true" />
+      <div className="shrink-0">
+        <p className="hud-label !text-[11px]" style={{ color: 'var(--accent)' }}>{aoVivo ? 'Ao vivo agora' : 'Próximo jogo'}</p>
+        <p className="numero text-3xl leading-none text-text-1">{aoVivo ? 'J' + (partida.numero ?? '') : hora ?? '—'}</p>
+        {!aoVivo && dia && <p className="hud-label mt-0.5 !text-[11px]">{dia}</p>}
+      </div>
+      <span className="h-10 w-px shrink-0 bg-[var(--border-visible)]" aria-hidden="true" />
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <span className="font-mono text-sm font-bold uppercase text-text-3">vs</span>
+        {adv ? <Escudo equipe={adv} tamanho={36} /> : null}
+        <div className="min-w-0">
+          <p className="truncate font-mono text-lg font-bold uppercase tracking-wide text-text-1">{adv?.nome ?? 'A definir'}</p>
+          <p className="hud-label truncate !text-[11px]">
+            {[partida.numero !== undefined ? `Jogo ${partida.numero}` : partida.rotulo, partida.campo && `Campo ${partida.campo}`].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      </div>
+      <span className="hidden font-mono text-sm font-bold uppercase text-text-2 transition group-hover:translate-x-0.5 group-hover:text-[var(--accent)] sm:inline" aria-hidden="true">Ver jogo →</span>
+    </Link>
   );
 }
 
@@ -88,6 +119,8 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
   const textoNumero = fundoNumero ? textoSobre(fundoNumero) : 'var(--text1)';
   const ultimos = r.campanha.sequencia.slice(-5);
   const encerrados = r.partidas.filter((p) => p.status === 'encerrada').length;
+  const dataEstreia = partesDaData(r.partidas[0]?.dataHora);
+  const estreia = encerrados === 0 && dataEstreia.dia ? `${dataEstreia.dia.split(' ')[1]} · ${dataEstreia.hora}` : undefined;
 
   // A página inteira veste as cores do time (pedido do operador em 14/12/2026): tokens do
   // tema Noite trocados por fundo e superfícies tingidos com a principal e acento do time.
@@ -137,7 +170,9 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
             <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] opacity-85">Últimos jogos</p>
             <div className="mt-1.5 flex gap-1.5 sm:justify-end">
               {ultimos.length === 0 ? (
-                <span className="font-mono text-sm font-semibold uppercase opacity-80">Ainda não jogou</span>
+                <span className="font-mono text-sm font-semibold uppercase opacity-90">
+                  {estreia ? `Estreia ${estreia}` : 'Ainda não jogou'}
+                </span>
               ) : (
                 ultimos.map((x, i) => <SeloResultado key={i} r={x} />)
               )}
@@ -157,6 +192,8 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
         <Indicador valor={r.campanha.saldo > 0 ? `+${r.campanha.saldo}` : r.campanha.saldo} rotulo="Saldo" />
         <Indicador valor={`${r.campanha.aproveitamento}%`} rotulo="Aproveit." destaque />
       </section>
+
+      {r.proximo && <ProximoJogo c={c} e={e} partida={r.proximo} href={`${base}/jogos/${r.proximo.id}`} />}
 
       {/* Destaques do time: só depois do primeiro jogo */}
       {r.campanha.jogos > 0 && (
@@ -184,7 +221,11 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                 const res = resultadoPara(p, e.id);
                 return (
                   <li key={p.id} className="flex items-center gap-2">
-                    <span className="w-8 shrink-0 text-center">{res ? <SeloResultado r={res} tamanho="sm" /> : <span className="text-text-3">·</span>}</span>
+                    {encerrados > 0 && (
+                      <span className="w-8 shrink-0 text-center">
+                        {res ? <SeloResultado r={res} tamanho="sm" /> : <span className="inline-block h-5 w-6 border border-dashed border-[var(--border-visible)]" aria-hidden="true" />}
+                      </span>
+                    )}
                     <div className="min-w-0 flex-1">
                       <LinhaPartida c={c} partida={p} equipe={equipe} href={`${base}/jogos/${p.id}`} destaque={p.id === r.proximo?.id} />
                     </div>
@@ -244,7 +285,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                         <span className="mt-0.5 block font-mono text-[11px] font-semibold uppercase tracking-wide text-text-3">
                           {s?.goleiro
                             ? `${s.goleiro.jogos} ${s.goleiro.jogos === 1 ? 'jogo' : 'jogos'} · ${s.goleiro.golsSofridos} ${s.goleiro.golsSofridos === 1 ? 'sofrido' : 'sofridos'}${s.goleiro.defesas ? ` · ${s.goleiro.defesas} ${s.goleiro.defesas === 1 ? 'defesa' : 'defesas'}` : ''}`
-                            : rotuloPosicao(j.posicao)}
+                            : j.goleiro ? 'Goleiro' : rotuloPosicao(j.posicao)}
                           {s && s.penaltisConvertidos + s.penaltisPerdidos > 0 && ` · pênaltis ${s.penaltisConvertidos}/${s.penaltisConvertidos + s.penaltisPerdidos}`}
                         </span>
                       </td>
