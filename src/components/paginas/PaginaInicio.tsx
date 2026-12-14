@@ -7,6 +7,7 @@ import { Premiacao } from '@/components/campeonato/Premiacao';
 import { Escudo, Numero, SeloStatus, Vazio, edicaoSemJogos } from '@/components/campeonato/ui';
 import { fundoVisivel } from '@/lib/campeonato/cores';
 import { formatarData, indices, lados } from '@/lib/campeonato/consultas';
+import { caminhoDaEquipe } from '@/lib/domain/campeonato/equipe';
 import { andamento, projecaoMataMata, type Projecao } from '@/lib/domain/campeonato/andamento';
 import type { CampeonatoPublico } from '@/lib/campeonato/selecao';
 import { podio } from '@/lib/domain/campeonato/chaveamento';
@@ -138,7 +139,7 @@ export function PaginaInicio({ c, base, edicoes, patrocinadores }: CampeonatoPub
             {c.equipes.map((eq) => (
               <Link
                 key={eq.id}
-                href={`${base}/equipes`}
+                href={`${base}${caminhoDaEquipe(c, eq)}`}
                 className="hud-card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition-transform hover:-translate-y-0.5"
                 style={{ borderBottom: `3px solid ${fundoVisivel([eq.corPrimaria, eq.corSecundaria]) ?? 'var(--border-visible)'}` }}
                 title={eq.nome}
