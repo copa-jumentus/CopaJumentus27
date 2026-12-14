@@ -167,11 +167,11 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
             </div>
           </div>
           <div className="self-start bg-[rgba(6,18,42,0.55)] px-3 py-2 backdrop-blur-sm sm:ml-auto sm:self-center sm:text-right" style={{ color: '#F4F2EC' }}>
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] opacity-85">Últimos jogos</p>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] opacity-85">{ultimos.length === 0 && estreia ? 'Estreia' : 'Últimos jogos'}</p>
             <div className="mt-1.5 flex gap-1.5 sm:justify-end">
               {ultimos.length === 0 ? (
                 <span className="font-mono text-sm font-semibold uppercase opacity-90">
-                  {estreia ? `Estreia ${estreia}` : 'Ainda não jogou'}
+                  {estreia ?? 'Ainda não jogou'}
                 </span>
               ) : (
                 ultimos.map((x, i) => <SeloResultado key={i} r={x} />)
