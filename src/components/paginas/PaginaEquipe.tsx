@@ -116,7 +116,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
               <h1 className="titulo-hero t-xl text-4xl leading-[1.02] sm:text-6xl" style={{ color: e.corTexto }}>
                 {e.nome}
               </h1>
-              {r.grupo && (
+              {r.grupo && r.campanha.jogos > 0 && (
                 <p className="mt-2 font-mono text-sm font-bold uppercase tracking-wide opacity-90">
                   {r.grupo.posicao}º no {r.grupo.grupoNome} · {r.grupo.pontos} {r.grupo.pontos === 1 ? 'ponto' : 'pontos'}
                 </p>
@@ -148,12 +148,14 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
         <Indicador valor={`${r.campanha.aproveitamento}%`} rotulo="Aproveit." destaque />
       </section>
 
-      {/* Destaques do time */}
+      {/* Destaques do time: só depois do primeiro jogo */}
+      {r.campanha.jogos > 0 && (
       <section aria-label="Destaques" className="grid gap-2 sm:grid-cols-3">
         <Destaque titulo="Artilheiro do time" nome={nomeDe(artilheiro)} valor={artilheiro?.gols ?? 0} unidade="gols" />
         <Destaque titulo="Garçom do time" nome={nomeDe(garcom)} valor={garcom?.assistencias ?? 0} unidade="assist." />
         <Destaque titulo="Paredão" nome={nomeDe(goleiro)} valor={goleiro?.goleiro?.semSofrerGol ?? 0} unidade="sem sofrer gol" />
       </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         {/* Jogos da equipe */}
