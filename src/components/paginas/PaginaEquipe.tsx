@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LinhaPartida } from '@/components/campeonato/Partidas';
 import { Cartao, Escudo, IconeLuva, SeloCapitao, Vazio } from '@/components/campeonato/ui';
-import { fundoVisivel, textoSobre } from '@/lib/campeonato/cores';
+import { comAlfa, fundoVisivel, textoSobre, tokensDaEquipe } from '@/lib/campeonato/cores';
 import { indices, suspensoes } from '@/lib/campeonato/consultas';
 import { acharEquipe, resultadoPara, resumoDaEquipe, type EstatisticaJogador, type Resultado } from '@/lib/domain/campeonato/equipe';
 import { compararNoElenco, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
@@ -89,7 +89,17 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
   const ultimos = r.campanha.sequencia.slice(-5);
   const encerrados = r.partidas.filter((p) => p.status === 'encerrada').length;
 
+  // A página inteira veste as cores do time (pedido do operador em 14/12/2026): tokens do
+  // tema Noite trocados por fundo e superfícies tingidos com a principal e acento do time.
+  const tokens = tokensDaEquipe(e);
+  const fundoPagina = [
+    `radial-gradient(ellipse 90% 55% at 15% 0%, ${comAlfa(e.corPrimaria, 0.38)} 0%, transparent 70%)`,
+    `radial-gradient(ellipse 60% 40% at 100% 30%, ${comAlfa(tokens['--accent'], 0.14)} 0%, transparent 70%)`,
+    `linear-gradient(180deg, ${tokens['--surface1']} 0%, ${tokens['--background']} 60%)`,
+  ].join(', ');
+
   return (
+    <div data-tema="noite" className="pagina-equipe relative" style={{ ...tokens, backgroundImage: fundoPagina, color: 'var(--text1)' }}>
     <div className="mx-auto max-w-6xl space-y-6 px-4 pb-20 pt-6 sm:pt-8">
       <Link href={`${base}/equipes`} className="hud-label inline-flex items-center gap-1.5 !text-[12px] hover:text-[var(--accent)]">
         <span aria-hidden="true">←</span> Todas as equipes
@@ -258,6 +268,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
           )}
         </section>
       </div>
+    </div>
     </div>
   );
 }
