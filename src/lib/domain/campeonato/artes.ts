@@ -10,7 +10,7 @@ import { calcularClassificacao } from './classificacao';
 import { ETAPAS_MATA_MATA } from './modelo';
 import { artilharia, assistencias } from './rankings';
 import type { Campeonato, Equipe, EventoPartida, Partida } from './tipos';
-import { compararNoElenco, nomeDoJogador } from './nomes';
+import { compararNoElenco, nomeDoJogador, numeroNaCamisa } from './nomes';
 
 export interface LadoArte {
   /** Sigla do time, ou a origem enquanto a vaga não estiver decidida ("3º Grupo Único"). */
@@ -428,7 +428,7 @@ export interface JogadorElencoArte {
   goleiro: boolean;
   capitao: boolean;
   /** Número da camisa, quando já foi lançado. */
-  numero?: number;
+  numero?: string;
 }
 
 export interface ElencoArte {
@@ -441,8 +441,9 @@ export function elencosArte(c: Campeonato): ElencoArte[] {
   return c.equipes.map((e) => {
     const jogadores = c.jogadores
       .filter((j) => j.equipeId === e.id)
-      .map((j) => ({ id: j.id, nome: nomeDoJogador(j), goleiro: ehGoleiro(j.posicao), capitao: j.id === e.capitaoId, numero: j.numero }))
-      .sort(compararNoElenco(e.capitaoId));
+      .map((j) => ({ id: j.id, nome: nomeDoJogador(j), goleiro: ehGoleiro(j.posicao), numero: j.numero, numeroTexto: j.numeroTexto }))
+      .sort(compararNoElenco(e.capitaoId))
+      .map((j) => ({ id: j.id, nome: j.nome, goleiro: j.goleiro, capitao: j.id === e.capitaoId, numero: numeroNaCamisa(j) }));
     return { equipe: equipeArte(e), jogadores };
   });
 }

@@ -34,7 +34,8 @@ export interface LadoMesario {
 }
 
 export interface JogadorMesario extends JogadorDaPartida {
-  numero?: number;
+  /** Número como vai na camisa ("01"). */
+  numero?: string;
   goleiro: boolean;
   suspenso: boolean;
 }

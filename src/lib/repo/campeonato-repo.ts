@@ -178,6 +178,7 @@ async function ler(db: Leitor, id: number): Promise<Campeonato | null> {
       posicao: j.posicao,
       numero: indef(j.numero),
       nomeCamisa: indef(j.nomeCamisa),
+      numeroTexto: indef(j.numeroTexto),
       pago: j.pago,
     })),
     fases: fases.map((f) => ({
@@ -292,6 +293,7 @@ async function gravar(tx: Tx, id: number, c: Campeonato): Promise<void> {
         posicao: j.posicao,
         numero: ou(j.numero),
         nomeCamisa: ou(j.nomeCamisa),
+        numeroTexto: ou(j.numeroTexto),
         pago: j.pago,
         ordem: i,
       })),

@@ -1,3 +1,4 @@
+import { numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MesarioCliente, type JogadorMesario, type LadoMesario } from '@/components/admin/MesarioCliente';
@@ -50,13 +51,13 @@ export default async function Mesario({ params }: { params: Promise<{ id: string
     .map((j) => ({
       id: j.id,
       nome: nomeDoJogador(j),
-      numero: j.numero,
+      numero: numeroNaCamisa(j),
       lado: j.equipeId === p.mandanteId ? ('mandante' as const) : ('visitante' as const),
       goleiro: j.posicao === 'GOL',
       suspenso: suspensos.has(j.id),
     }))
     // Goleiro primeiro, depois pela camisa e pelo nome.
-    .sort((a, b) => Number(b.goleiro) - Number(a.goleiro) || (a.numero ?? 999) - (b.numero ?? 999) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    .sort((a, b) => Number(b.goleiro) - Number(a.goleiro) || Number(a.numero ?? 999) - Number(b.numero ?? 999) || a.nome.localeCompare(b.nome, 'pt-BR'));
 
   const titulo = [p.numero !== undefined ? `J${p.numero}` : undefined, p.rotulo].filter(Boolean).join(' · ') || 'Jogo';
 

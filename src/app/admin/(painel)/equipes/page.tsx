@@ -1,3 +1,4 @@
+import { numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import { Aviso, Escudo, Secao } from '@/components/campeonato/ui';
 import { suspensoes } from '@/lib/campeonato/consultas';
 import { campeonatoDoAdmin } from '@/lib/campeonato/selecao';
@@ -56,7 +57,7 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
                   <form action={editarJogador} className="grid grid-cols-[5.5rem_1fr] gap-2 rounded-component bg-[var(--surface1)] p-2 sm:grid-cols-[4rem_1fr_10rem_6rem_10rem_auto_auto]">
                     <input type="hidden" name="volta" value={VOLTA} />
                     <input type="hidden" name="jogadorId" value={j.id} />
-                    <input name="numero" type="number" min={0} defaultValue={j.numero ?? ''} placeholder="Nº" aria-label="Número da camisa" className="campo" />
+                    <input name="numero" inputMode="numeric" pattern="[0-9]{1,3}" defaultValue={numeroNaCamisa(j) ?? ''} placeholder="Nº" aria-label="Número da camisa" className="campo" />
                     <div className="flex items-center gap-2">
                       <input name="nome" defaultValue={j.nome} aria-label="Nome" className="campo" />
                       {situacao.get(j.id)?.suspenso && <span className="hud-label text-[9px] text-error">Suspenso</span>}
@@ -93,7 +94,7 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
             <form action={adicionarJogador} className="mt-3 flex flex-wrap items-end gap-2 border-t border-hud pt-3">
               <input type="hidden" name="volta" value={VOLTA} />
               <input type="hidden" name="equipeId" value={e.id} />
-              <input name="numero" type="number" min={0} placeholder="Nº" aria-label="Número" className="campo w-20" />
+              <input name="numero" inputMode="numeric" pattern="[0-9]{1,3}" placeholder="Nº" aria-label="Número" className="campo w-20" />
               <input name="nome" required placeholder="Novo jogador" aria-label="Nome do novo jogador" className="campo min-w-[10rem] flex-1" />
               <input name="nomeCamisa" placeholder="Nome na camisa" aria-label="Nome na camisa do novo jogador" className="campo w-40 uppercase" />
               <label className="campo flex cursor-pointer items-center gap-2 !py-0" style={{ touchAction: 'manipulation' }}>

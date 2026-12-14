@@ -128,6 +128,7 @@ export const jogador = pgTable(
     numero: smallint('numero'),
     /** Nome estampado nas costas da camisa; vazio = ainda não definido. */
     nomeCamisa: text('nome_camisa'),
+    numeroTexto: text('numero_texto'),
     pago: boolean('pago').notNull().default(false),
     ordem: integer('ordem').notNull().default(0),
   },

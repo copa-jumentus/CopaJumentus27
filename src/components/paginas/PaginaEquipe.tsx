@@ -1,6 +1,7 @@
 // Tela de uma equipe (esboço pedido pelo operador em 14/12/2026): campanha, jogos
 // e estatísticas individuais do elenco, tudo calculado das súmulas (nada gravado).
 
+import { numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { LinhaPartida, partesDaData } from '@/components/campeonato/Partidas';
@@ -271,7 +272,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                             color: j.numero !== undefined ? textoNumero : 'var(--text3)',
                           }}
                         >
-                          {j.numero ?? '—'}
+                          {numeroNaCamisa(j) ?? '—'}
                         </span>
                       </td>
                       <td className="py-2.5 pr-2">

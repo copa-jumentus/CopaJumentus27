@@ -1,3 +1,4 @@
+import { numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BotaoRemoverEvento, LancadorEventos } from '@/components/admin/LancadorEventos';
@@ -250,7 +251,7 @@ function FormEvento({
           partidaId={partidaId}
           volta={volta}
           goleiroId={goleiro}
-          jogadores={jogadores.map((j) => ({ id: j.id, nome: nomeDoJogador(j), numero: j.numero, goleiro: j.posicao === 'GOL', suspenso: suspensos.has(j.id) }))}
+          jogadores={jogadores.map((j) => ({ id: j.id, nome: nomeDoJogador(j), numero: numeroNaCamisa(j), goleiro: j.posicao === 'GOL', suspenso: suspensos.has(j.id) }))}
         />
       )}
     </Secao>

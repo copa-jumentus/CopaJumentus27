@@ -12,7 +12,8 @@ import type { TipoEvento } from '@/lib/domain/campeonato/tipos';
 export interface JogadorLancador {
   id: string;
   nome: string;
-  numero?: number;
+  /** Número como vai na camisa ("01"). */
+  numero?: string;
   goleiro: boolean;
   suspenso: boolean;
 }

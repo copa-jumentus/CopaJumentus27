@@ -58,6 +58,8 @@ export interface JogadorCampeonato {
   numero?: number;
   /** Nome estampado nas costas da camisa (lançado em Admin › Equipes). */
   nomeCamisa?: string;
+  /** Número como vai na camisa quando tem zero à esquerda ("01"); senão, vazio e vale `numero`. */
+  numeroTexto?: string;
   /** Pagamento da inscrição, controlado pelos admins. */
   pago: boolean;
 }

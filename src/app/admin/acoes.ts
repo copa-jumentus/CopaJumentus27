@@ -3,6 +3,7 @@
 // Todas as alterações do campeonato. Só admins: cada ação passa por exigirAdmin(),
 // que confere a sessão no banco e recusa enquanto houver troca de senha pendente.
 
+import { lerNumeroDaCamisa } from '@/lib/domain/campeonato/nomes';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { exigirAdmin } from '@/lib/auth/servidor';
@@ -487,8 +488,7 @@ export async function adicionarJogador(f: FormData): Promise<void> {
     const equipeId = texto(f, 'equipeId');
     if (!nome) throw new ErroRegra('Informe o nome do jogador.');
     if (!c.equipes.some((e) => e.id === equipeId)) throw new ErroRegra('Escolha a equipe.');
-    const numero = inteiro(f, 'numero', 0);
-    c.jogadores.push({ id: novoId(), nome, equipeId, posicao: posicao(f), numero: numero > 0 ? numero : undefined, nomeCamisa: nomeDaCamisa(f), pago: false });
+    c.jogadores.push({ id: novoId(), nome, equipeId, posicao: posicao(f), ...lerNumeroDaCamisa(texto(f, 'numero')), nomeCamisa: nomeDaCamisa(f), pago: false });
   });
 }
 
@@ -504,8 +504,9 @@ export async function editarJogador(f: FormData): Promise<void> {
     if (!j) throw new ErroRegra('Jogador não encontrado.');
     j.nome = texto(f, 'nome') || j.nome;
     j.posicao = posicao(f);
-    const numero = inteiro(f, 'numero', 0);
-    j.numero = numero > 0 ? numero : undefined;
+    const { numero, numeroTexto } = lerNumeroDaCamisa(texto(f, 'numero'));
+    j.numero = numero;
+    j.numeroTexto = numeroTexto;
     j.nomeCamisa = nomeDaCamisa(f);
     const equipeId = texto(f, 'equipeId');
     if (equipeId && equipeId !== j.equipeId && c.equipes.some((e) => e.id === equipeId)) {

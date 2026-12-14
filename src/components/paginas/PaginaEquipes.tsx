@@ -5,7 +5,7 @@ import { Cabecalho, Escudo, IconeLuva, SeloCapitao } from '@/components/campeona
 import { fundoVisivel, textoSobre } from '@/lib/campeonato/cores';
 import { suspensoes } from '@/lib/campeonato/consultas';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
-import { compararNoElenco, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
+import { compararNoElenco, nomeDoJogador, numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import { caminhoDaEquipe } from '@/lib/domain/campeonato/equipe';
 
 /** Variável CSS no style, para a impressão reaproveitar a cor do time. */
@@ -91,7 +91,7 @@ export function PaginaEquipes({ c, base = '' }: { c: Campeonato; base?: string }
                           color: j.numero !== undefined ? textoNumero : 'var(--text3)',
                         }}
                       >
-                        {j.numero ?? '—'}
+                        {numeroNaCamisa(j) ?? '—'}
                       </span>
 
                       <span className="min-w-0 flex-1 truncate font-mono text-base font-bold uppercase tracking-wide text-text-1">
