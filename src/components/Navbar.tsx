@@ -28,7 +28,8 @@ const LINKS_TOPO: Array<(typeof LINKS)[number] & { so?: 'lg' }> = [
   { href: '/regulamento', rotulo: 'Regulamento', curto: 'Regras', icone: 'regulamento', so: 'lg' },
 ];
 
-const fixo = (href: string) => href === '/edicoes';
+/** Links que não mudam dentro de uma edição antiga: a lista de edições e o regulamento (só existe na raiz). */
+const fixo = (href: string) => href === '/edicoes' || href === '/regulamento';
 
 /** Telas de operação (admin, sorteio, cerimônia) e o link do resultado não levam o menu público. */
 const SEM_MENU_PUBLICO = /^\/(admin|sorteio|cerimonia|resultado)(\/|$)/;

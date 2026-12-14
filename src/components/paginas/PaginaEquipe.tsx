@@ -123,8 +123,8 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
               )}
             </div>
           </div>
-          <div className="sm:ml-auto sm:text-right">
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] opacity-80">Últimos jogos</p>
+          <div className="self-start bg-[rgba(6,18,42,0.55)] px-3 py-2 backdrop-blur-sm sm:ml-auto sm:self-center sm:text-right" style={{ color: '#F4F2EC' }}>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] opacity-85">Últimos jogos</p>
             <div className="mt-1.5 flex gap-1.5 sm:justify-end">
               {ultimos.length === 0 ? (
                 <span className="font-mono text-sm font-semibold uppercase opacity-80">Ainda não jogou</span>
@@ -231,7 +231,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                         </span>
                         <span className="mt-0.5 block font-mono text-[11px] font-semibold uppercase tracking-wide text-text-3">
                           {s?.goleiro
-                            ? `${s.goleiro.jogos} ${s.goleiro.jogos === 1 ? 'jogo' : 'jogos'} · ${s.goleiro.golsSofridos} sofridos · ${s.goleiro.defesas} defesas`
+                            ? `${s.goleiro.jogos} ${s.goleiro.jogos === 1 ? 'jogo' : 'jogos'} · ${s.goleiro.golsSofridos} ${s.goleiro.golsSofridos === 1 ? 'sofrido' : 'sofridos'}${s.goleiro.defesas ? ` · ${s.goleiro.defesas} ${s.goleiro.defesas === 1 ? 'defesa' : 'defesas'}` : ''}`
                             : rotuloPosicao(j.posicao)}
                           {s && s.penaltisConvertidos + s.penaltisPerdidos > 0 && ` · pênaltis ${s.penaltisConvertidos}/${s.penaltisConvertidos + s.penaltisPerdidos}`}
                         </span>
