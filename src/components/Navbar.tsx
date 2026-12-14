@@ -8,8 +8,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { SeletorTema } from './SeletorTema';
 
-type Icone = 'inicio' | 'tabela' | 'jogos' | 'rankings' | 'equipes' | 'edicoes';
+type Icone = 'inicio' | 'tabela' | 'jogos' | 'rankings' | 'equipes' | 'edicoes' | 'regulamento';
 
 const LINKS: Array<{ href: string; rotulo: string; curto: string; icone: Icone }> = [
   { href: '/', rotulo: 'Início', curto: 'Início', icone: 'inicio' },
@@ -21,7 +22,14 @@ const LINKS: Array<{ href: string; rotulo: string; curto: string; icone: Icone }
   { href: '/edicoes', rotulo: 'Edições', curto: 'Edições', icone: 'edicoes' },
 ];
 
-const fixo = (href: string) => href === '/edicoes';
+/** No computador, o Regulamento também entra na barra (a partir de telas largas). */
+const LINKS_TOPO: Array<(typeof LINKS)[number] & { so?: 'lg' }> = [
+  ...LINKS,
+  { href: '/regulamento', rotulo: 'Regulamento', curto: 'Regras', icone: 'regulamento', so: 'lg' },
+];
+
+/** Links que não mudam dentro de uma edição antiga: a lista de edições e o regulamento (só existe na raiz). */
+const fixo = (href: string) => href === '/edicoes' || href === '/regulamento';
 
 /** Telas de operação (admin, sorteio, cerimônia) e o link do resultado não levam o menu público. */
 const SEM_MENU_PUBLICO = /^\/(admin|sorteio|cerimonia|resultado)(\/|$)/;
@@ -44,10 +52,10 @@ function ativoEm(pathname: string, caminho: string, href: string) {
   return href === '/' ? caminho === '/' : caminho.startsWith(href);
 }
 
-function IconeNav({ nome }: { nome: Icone }) {
+function IconeNav({ nome, tamanho = 22 }: { nome: Icone; tamanho?: number }) {
   const comum = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" aria-hidden="true">
       {nome === 'inicio' && <path {...comum} d="M12 3l7 3v6c0 4.2-3 7.6-7 9-4-1.4-7-4.8-7-9V6l7-3z" />}
       {nome === 'tabela' && (
         <>
@@ -63,6 +71,7 @@ function IconeNav({ nome }: { nome: Icone }) {
       )}
       {nome === 'rankings' && <path {...comum} d="M4 20V12h5v8M9 20V6h6v14M15 20v-9h5v9M3 20h18" />}
       {nome === 'equipes' && <path {...comum} d="M8 4l-4 3 2 4 2-1v10h8V10l2 1 2-4-4-3c-.6 1.4-2.1 2.3-4 2.3S8.6 5.4 8 4z" />}
+      {nome === 'regulamento' && <path {...comum} d="M6 3.5h9l3 3V20.5H6zM15 3.5v3h3M9 11h6M9 14.5h6M9 18h4" />}
       {nome === 'edicoes' && <path {...comum} d="M7 4h10v4a5 5 0 01-10 0V4zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M12 13v4M8 20h8M9 17h6" />}
     </svg>
   );
@@ -78,63 +87,63 @@ export function Navbar() {
 
   return (
     <>
-      <nav className="fixed inset-x-0 top-0 z-50 nao-imprimir" aria-label="Principal">
-        <div
-          className="mx-auto flex h-14 w-full items-center gap-2 px-4 sm:px-6"
-          style={{ background: 'rgba(6, 18, 42, 0.92)', backdropFilter: 'blur(14px)' }}
-        >
-          <Link href={edicao || '/'} className="flex shrink-0 items-center gap-2 py-2" aria-label="Copa Jumentus — início">
+      <nav className="barra-topo fixed inset-x-0 top-0 z-50 nao-imprimir" aria-label="Principal">
+        <div className="mx-auto flex h-[calc(var(--altura-barra)-2px)] w-full max-w-[1400px] items-center gap-3 px-4 sm:px-6">
+          <Link href={edicao || '/'} className="marca-barra flex shrink-0 items-center gap-2.5 py-1.5" aria-label="Copa Jumentus — início">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/imagens/logo/copa-jumentus-logo.png" alt="" width={30} height={41} className="h-10 w-auto" />
-            <span className="titulo-hero t-sm text-xl text-text-1">
-              Copa <span style={{ color: 'var(--accent)' }}>Jumentus</span>
+            <img src="/imagens/logo/copa-jumentus-logo.png" alt="" width={30} height={41} className="h-10 w-auto sm:h-12" />
+            <span className="flex flex-col leading-none">
+              <span className="titulo-hero t-sm text-[19px] text-text-1 sm:text-[22px]">
+                Copa <span className="text-[var(--accent)]">Jumentus</span>
+              </span>
+              <span className="mt-1 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-text-3 sm:text-[11px]">
+                Vice City · 2027
+              </span>
             </span>
           </Link>
 
           {menuPublico && (
-            <div className="ml-auto hidden items-stretch self-stretch sm:flex">
-              {LINKS.map((l) => {
+            <ul className="ml-auto hidden items-stretch self-stretch md:flex">
+              {LINKS_TOPO.map((l) => {
                 const ativo = ativoEm(pathname, caminho, l.href);
                 return (
-                  <Link
-                    key={l.href}
-                    href={destino(edicao, l.href)}
-                    aria-current={ativo ? 'page' : undefined}
-                    className="relative flex items-center px-3 font-mono text-[15px] font-bold uppercase tracking-[0.07em] transition-colors duration-200 ease-hud"
-                    style={{ color: ativo ? 'var(--text1)' : 'var(--text2)' }}
-                  >
-                    {l.rotulo}
-                    {ativo && <span className="absolute inset-x-2 bottom-0 h-[3px]" style={{ backgroundImage: 'var(--gradient-leonida)' }} />}
-                  </Link>
+                  <li key={l.href} className={`flex ${l.so === 'lg' ? 'hidden lg:flex' : ''}`}>
+                    <Link
+                      href={destino(edicao, l.href)}
+                      aria-current={ativo ? 'page' : undefined}
+                      className="link-barra"
+                      data-ativo={ativo || undefined}
+                    >
+                      <span className="hidden xl:inline-flex">
+                        <IconeNav nome={l.icone} tamanho={18} />
+                      </span>
+                      {l.rotulo}
+                    </Link>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-          {menuPublico && (
-            <Link
-              href="/admin"
-              className="btn-hud ml-auto !min-h-9 gap-1.5 px-3 !text-[13px] tracking-[0.06em] sm:ml-3"
-              title="Área dos admins"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="5" y="11" width="14" height="9" />
-                <path d="M8 11V8a4 4 0 018 0v3" />
-              </svg>
-              Admin
-            </Link>
-          )}
+          <div className={`flex items-center gap-2 ${menuPublico ? 'ml-auto md:ml-3' : 'ml-auto'}`}>
+            <SeletorTema />
+            {menuPublico && (
+              <Link href="/admin" className="botao-barra gap-1.5 px-2.5 sm:px-3" title="Área dos admins" aria-label="Admin">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="5" y="11" width="14" height="9" />
+                  <path d="M8 11V8a4 4 0 018 0v3" />
+                </svg>
+                <span className="hidden sm:inline">Admin</span>
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="filete !h-[2px] opacity-80" aria-hidden="true" />
+        <div className="filete !h-[2px]" aria-hidden="true" />
       </nav>
 
       {menuPublico && (
-        <nav
-          className="nav-inferior nao-imprimir fixed inset-x-0 bottom-0 z-50 sm:hidden"
-          aria-label="Seções"
-          style={{ background: 'rgba(6, 18, 42, 0.96)', backdropFilter: 'blur(14px)', paddingBottom: 'env(safe-area-inset-bottom)' }}
-        >
-          <div className="filete !h-[2px] opacity-80" aria-hidden="true" />
-          <ul className="grid grid-cols-6">
+        <nav className="nav-inferior nao-imprimir fixed inset-x-0 bottom-0 z-50 md:hidden" aria-label="Seções">
+          <div className="filete !h-[2px]" aria-hidden="true" />
+          <ul className="grid grid-cols-6 px-1">
             {LINKS.map((l) => {
               const ativo = ativoEm(pathname, caminho, l.href);
               return (
@@ -142,11 +151,12 @@ export function Navbar() {
                   <Link
                     href={destino(edicao, l.href)}
                     aria-current={ativo ? 'page' : undefined}
-                    className="relative flex h-16 flex-col items-center justify-center gap-1 font-mono text-[12px] font-bold uppercase tracking-[0.02em] transition-colors duration-150 active:scale-95"
-                    style={{ color: ativo ? 'var(--dourado-claro)' : 'var(--text2)', touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+                    className="item-nav-inferior"
+                    data-ativo={ativo || undefined}
                   >
-                    {ativo && <span className="absolute inset-x-3 top-0 h-[3px]" style={{ backgroundImage: 'var(--gradient-leonida)' }} />}
-                    <IconeNav nome={l.icone} />
+                    <span className="icone-nav-inferior">
+                      <IconeNav nome={l.icone} tamanho={21} />
+                    </span>
                     {l.curto}
                   </Link>
                 </li>
@@ -159,25 +169,33 @@ export function Navbar() {
   );
 }
 
-/** Rodapé discreto (o acesso dos admins fica no botão da barra de cima). */
+/** Rodapé: assinatura da Copa, atalhos e o Instagram oficial. */
 export function Rodape() {
   const pathname = usePathname();
   if (SEM_MENU_PUBLICO.test(pathname)) return null;
   return (
-    <footer className="nao-imprimir mx-auto max-w-6xl px-4 pb-28 pt-6 sm:pb-10">
-      <div className="filete mb-4 w-full opacity-40" aria-hidden="true" />
-      <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-[13px] font-semibold uppercase tracking-[0.06em] text-text-3">
-        <a
-          href="https://www.instagram.com/copajumentus/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline decoration-dotted underline-offset-4 hover:text-text-1"
-        >
-          @copajumentus
-        </a>
-        <Link href="/regulamento" className="underline decoration-dotted underline-offset-4 hover:text-text-1">
-          Regulamento
-        </Link>
+    <footer className="nao-imprimir mx-auto max-w-6xl px-4 pb-28 pt-10 md:pb-10">
+      <div className="filete mb-5 w-full opacity-50" aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/imagens/logo/copa-jumentus-logo.png" alt="" width={24} height={33} className="h-9 w-auto opacity-80" />
+          <div className="leading-tight">
+            <p className="titulo-hero t-sm text-base text-text-2">Copa Jumentus</p>
+            <p className="font-mono text-[12px] font-semibold uppercase tracking-[0.12em] text-text-3">Vice City · 2027</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[13px] font-semibold uppercase tracking-[0.06em] text-text-3">
+          <Link href="/regulamento" className="link-rodape">
+            Regulamento
+          </Link>
+          <Link href="/edicoes" className="link-rodape">
+            Edições
+          </Link>
+          <a href="https://www.instagram.com/copajumentus/" target="_blank" rel="noopener noreferrer" className="link-rodape">
+            @copajumentus
+          </a>
+        </div>
       </div>
     </footer>
   );

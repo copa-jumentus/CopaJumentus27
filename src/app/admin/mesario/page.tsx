@@ -5,6 +5,7 @@ import { idDoCampeonatoDoMesario } from '@/lib/campeonato/selecao';
 import { ordenarPartidas } from '@/lib/domain/campeonato/suspensoes';
 import type { Partida } from '@/lib/domain/campeonato/tipos';
 import { carregarCampeonato } from '@/lib/repo/campeonato-repo';
+import { SeletorTema } from '@/components/SeletorTema';
 import { sair } from '../acoes-conta';
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,7 @@ export default async function JogosDoMesario() {
           </Link>
         )}
         <p className="hud-label min-w-0 flex-1 truncate !text-[13px]">Modo Mesário · {c.nome}</p>
+        <SeletorTema />
         <form action={sair}>
           <button type="submit" className="btn-mini">
             Sair

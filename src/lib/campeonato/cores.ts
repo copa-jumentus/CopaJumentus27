@@ -39,3 +39,70 @@ export function textoSobre(fundo: string): string {
 export function fundoVisivel(cores: readonly string[], pagina = '#0B1F3F', minimo = 1.5): string | undefined {
   return cores.find((c) => contraste(c, pagina) >= minimo);
 }
+
+function rgb(hex: string): [number, number, number] | undefined {
+  let h = hex.replace('#', '').trim();
+  if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return undefined;
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+function hex([r, g, b]: readonly number[]): string {
+  return `#${[r, g, b].map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Mistura `peso` (0 a 1) da cor `a` em `b`. Cor inválida em `a` devolve `b`. */
+export function misturar(a: string, b: string, peso: number): string {
+  const x = rgb(a);
+  const y = rgb(b);
+  if (!y) return b;
+  if (!x) return hex(y);
+  return hex(x.map((v, i) => v * peso + y[i] * (1 - peso)));
+}
+
+/** "rgba(r, g, b, a)" de uma cor "#RRGGBB". */
+export function comAlfa(cor: string, alfa: number): string {
+  const c = rgb(cor) ?? [0, 0, 0];
+  return `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${alfa})`;
+}
+
+/** Quase preto, base das superfícies tingidas com a cor do time. */
+const FUNDO_BASE = '#04070d';
+
+/**
+ * Tokens de tema nas cores de uma equipe (página da equipe, pedido do operador em
+ * 14/12/2026: "a página de cada time deve ser nas cores das equipes"). Fundo e
+ * superfícies escuros tingidos com a cor principal; o acento é a cor do time que
+ * aparece sobre esse fundo (a secundária primeiro, como no número da camisa), com
+ * o texto de maior contraste em cima. Vale sobre o tema Noite (texto claro).
+ */
+export function tokensDaEquipe(e: { corPrimaria: string; corSecundaria: string }): Record<string, string> {
+  const tinta = rgb(e.corPrimaria) ? e.corPrimaria : '#0b1f3f';
+  const fundo = misturar(tinta, FUNDO_BASE, 0.2);
+  const s1 = misturar(tinta, FUNDO_BASE, 0.3);
+  const s2 = misturar(tinta, FUNDO_BASE, 0.4);
+  const s3 = misturar(tinta, FUNDO_BASE, 0.52);
+  const acento = fundoVisivel([e.corSecundaria, e.corPrimaria], s1, 3) ?? '#d4a12a';
+  const acentoClaro = misturar('#ffffff', acento, 0.3);
+  const acentoEscuro = misturar(acento, '#000000', 0.62);
+  return {
+    '--background': fundo,
+    '--bg': fundo,
+    '--surface1': s1,
+    '--surface2': s2,
+    '--surface3': s3,
+    '--border': s3,
+    '--border-visible': misturar(acento, s2, 0.45),
+    '--accent': acento,
+    '--on-accent': textoSobre(acento),
+    '--accent-subtle': misturar(acento, fundo, 0.22),
+    '--dourado-claro': acentoClaro,
+    '--dourado-escuro': acentoEscuro,
+    '--gradient-leonida': `linear-gradient(45deg, ${acentoEscuro} 0%, ${acentoClaro} 55%, ${acento} 100%)`,
+    '--panel-fill': comAlfa(s1, 0.84),
+    '--panel-stroke': comAlfa(acento, 0.22),
+    '--row-hover': comAlfa(acento, 0.08),
+    '--hover-acento': comAlfa(acento, 0.08),
+    '--shadow-2': `0 0 0 1px ${comAlfa(acento, 0.4)}, 0 6px 18px rgba(0, 0, 0, 0.35)`,
+  };
+}

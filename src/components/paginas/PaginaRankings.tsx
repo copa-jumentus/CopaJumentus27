@@ -69,7 +69,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
             <div className="flex items-center gap-3">
               <span
                 className="numero corte-direita inline-flex h-8 w-8 shrink-0 items-center justify-center pr-1 text-lg"
-                style={{ background: 'var(--gradient-leonida)', color: '#06122a' }}
+                style={{ background: 'var(--gradient-leonida)', color: 'var(--on-accent)' }}
               >
                 1
               </span>
@@ -85,7 +85,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
                   <p className="mt-0.5 font-mono text-[13px] text-text-2">{lider.detalhe}</p>
                 )}
               </div>
-              <div className="rounded-component bg-[rgba(6,18,42,0.86)] px-3 py-1.5 text-right shadow-1">
+              <div className="rounded-component bg-[var(--placa)] px-3 py-1.5 text-right shadow-1">
                 <span className="numero text-4xl sm:text-5xl" style={{ color: 'var(--accent)' }}>
                   {lider.valor}
                 </span>

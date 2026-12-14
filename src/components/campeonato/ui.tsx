@@ -79,7 +79,7 @@ export function SeloCapitao({ tamanho = 22 }: { tamanho?: number }) {
         width: tamanho,
         height: tamanho,
         background: 'var(--gradient-leonida)',
-        color: '#06122a',
+        color: 'var(--on-accent)',
       }}
       title="Capitão"
       aria-label="Capitão"

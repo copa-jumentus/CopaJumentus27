@@ -30,9 +30,9 @@ const so = (celular: boolean) => (celular ? '' : 'hidden sm:table-cell');
 
 /** Zonas do manual: dourado (semifinal), cinza concreto (repescagem), vermelho (eliminado). Sem verde. */
 export const ZONA: Record<TipoZona, { cor: string; fundo: string; rotulo: string }> = {
-  semifinal: { cor: '#D4A12A', fundo: 'rgba(212, 161, 42, 0.10)', rotulo: 'Semifinal' },
-  repescagem: { cor: '#C9CCD1', fundo: 'rgba(201, 204, 209, 0.05)', rotulo: 'Repescagem' },
-  eliminado: { cor: '#E4002B', fundo: 'rgba(228, 0, 43, 0.08)', rotulo: 'Eliminado' },
+  semifinal: { cor: 'var(--accent)', fundo: 'var(--zona-semi)', rotulo: 'Semifinal' },
+  repescagem: { cor: 'var(--text3)', fundo: 'var(--zona-repesca)', rotulo: 'Repescagem' },
+  eliminado: { cor: 'var(--vermelho)', fundo: 'var(--zona-fora)', rotulo: 'Eliminado' },
 };
 
 function zonaDa(posicao: number, zonas?: Zona[]): TipoZona | undefined {

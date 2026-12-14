@@ -93,17 +93,18 @@ export function PaginaJogos({ c, base }: { c: Campeonato; base: string }) {
           {principais.length > 1 && (
             <nav
               aria-label="Ir para"
-              className="sticky top-[58px] z-30 -mx-4 px-4 py-2"
-              style={{ background: 'rgba(6, 18, 42, 0.94)', backdropFilter: 'blur(12px)' }}
+              className="barra-atalhos sticky top-[var(--altura-barra)] z-30 -mx-4 px-4 py-2"
             >
               <ul className="flex flex-wrap gap-2">
                 {principais.map((at) => (
                   <li key={at.href}>
                     <a
                       href={at.href}
-                      className="btn-mini whitespace-nowrap"
-                      style={at.agora ? { borderColor: a.aoVivo.length ? 'var(--vermelho)' : 'var(--accent)', color: a.aoVivo.length ? 'var(--error-text)' : 'var(--dourado-claro)' } : undefined}
+                      className="chip-nav"
+                      data-ao-vivo={(at.agora && a.aoVivo.length > 0) || undefined}
+                      data-agora={(at.agora && a.aoVivo.length === 0) || undefined}
                     >
+                      {at.agora && a.aoVivo.length > 0 && <span className="mr-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--vermelho)]" aria-hidden="true" />}
                       {at.rotulo}
                     </a>
                   </li>
@@ -114,10 +115,13 @@ export function PaginaJogos({ c, base }: { c: Campeonato; base: string }) {
 
           {rodadasTodas.length > 1 && (
             <nav aria-label="Rodadas">
-              <ul className="flex flex-wrap gap-2">
+              <ul className="flex flex-wrap items-center gap-1.5">
+                <li className="hud-label mr-1 !text-[11px] !text-text-3" aria-hidden="true">
+                  Rodadas
+                </li>
                 {rodadasTodas.map((r) => (
                   <li key={r}>
-                    <a href={`#rodada-${r}`} className="btn-mini" aria-label={`Rodada ${r}`}>
+                    <a href={`#rodada-${r}`} className="chip-nav chip-pequeno" aria-label={`Rodada ${r}`}>
                       R{r}
                     </a>
                   </li>

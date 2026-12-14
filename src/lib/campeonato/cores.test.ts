@@ -32,3 +32,20 @@ describe('contraste sobre as cores dos times', () => {
     expect(fundoVisivel(['#0B1F3F', '#06122A'])).toBeUndefined();
   });
 });
+
+describe('tokensDaEquipe', () => {
+  it('fundo escuro tingido com a principal e acento legível sobre ele', async () => {
+    const { tokensDaEquipe, contraste } = await import('./cores');
+    const t = tokensDaEquipe({ corPrimaria: '#F7B5CD', corSecundaria: '#231F20' });
+    expect(t['--accent']).toBe('#F7B5CD');
+    expect(contraste(t['--accent'], t['--surface1'])).toBeGreaterThanOrEqual(3);
+    expect(contraste('#F4F2EC', t['--background'])).toBeGreaterThanOrEqual(7);
+    expect(t['--on-accent']).toBe('#06122A');
+  });
+
+  it('time de preto e dourado: acento dourado; cor inválida cai no padrão', async () => {
+    const { tokensDaEquipe } = await import('./cores');
+    expect(tokensDaEquipe({ corPrimaria: '#000000', corSecundaria: '#C39E6D' })['--accent']).toBe('#C39E6D');
+    expect(tokensDaEquipe({ corPrimaria: 'xyz', corSecundaria: 'nada' })['--accent']).toBe('#d4a12a');
+  });
+});

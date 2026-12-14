@@ -122,6 +122,7 @@ function PalcoPartida({
 
       {/* Palco dividido a 45° com filete dourado e malha de camisa (manual §7.3) */}
       <div
+        data-tema="noite"
         className="malha-camisa relative px-4 py-8 sm:px-8 sm:py-10"
         style={{
           backgroundImage: `linear-gradient(135deg, ${corA} 0% 49.2%, #D4A12A 49.2% 50.8%, ${corB} 50.8% 100%)`,

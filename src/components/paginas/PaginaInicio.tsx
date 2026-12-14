@@ -234,7 +234,7 @@ function Podio({ primeiro, segundo, terceiro }: { primeiro?: Equipe; segundo?: E
             </span>
             <span
               className={`numero flex w-full items-start justify-center pt-1 text-4xl ${altura}`}
-              style={pos === 1 ? { backgroundImage: 'var(--gradient-leonida)', color: '#06122a' } : { background: 'var(--surface3)', color: 'var(--text1)' }}
+              style={pos === 1 ? { backgroundImage: 'var(--gradient-leonida)', color: 'var(--on-accent)' } : { background: 'var(--surface3)', color: 'var(--text1)' }}
               aria-hidden="true"
             >
               {pos}

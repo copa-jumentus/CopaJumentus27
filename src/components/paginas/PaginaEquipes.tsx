@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { BotaoImprimir } from '@/components/campeonato/BotaoImprimir';
 import { ehGoleiro, rotuloPosicao } from '@/lib/domain/tipos';
 import { Cabecalho, Escudo, IconeLuva, SeloCapitao } from '@/components/campeonato/ui';
@@ -5,6 +6,7 @@ import { fundoVisivel, textoSobre } from '@/lib/campeonato/cores';
 import { suspensoes } from '@/lib/campeonato/consultas';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
 import { compararNoElenco, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
+import { caminhoDaEquipe } from '@/lib/domain/campeonato/equipe';
 
 /** Variável CSS no style, para a impressão reaproveitar a cor do time. */
 function variavel(nome: string, valor: string): Record<string, string> {
@@ -12,7 +14,7 @@ function variavel(nome: string, valor: string): Record<string, string> {
 }
 
 /** Elencos das equipes no padrão do manual de marca (malha de camisa, caixa a 45°, luva e C dourado). */
-export function PaginaEquipes({ c }: { c: Campeonato }) {
+export function PaginaEquipes({ c, base = '' }: { c: Campeonato; base?: string }) {
   const situacao = suspensoes(c);
 
   return (
@@ -40,8 +42,10 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
           return (
             <section key={e.id} className="imprimivel hud-card hud-clip modulo relative overflow-hidden">
               {/* Faixa larga na secundária e fina dourada, a 45° + textura de malha (manual §7.3) */}
-              <div
-                className="cabeca-equipe flex h-24 items-center gap-3 px-4"
+              <Link
+                href={`${base}${caminhoDaEquipe(c, e)}`}
+                title={`Ver a página de ${e.nome}`}
+                className="cabeca-equipe flex h-24 items-center gap-3 px-4 transition-[filter] duration-150 hover:brightness-110"
                 style={{
                   color: e.corTexto,
                   ...variavel('--cor-texto-time', e.corTexto),
@@ -62,7 +66,7 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
                     T{e.numeroTabela}
                   </span>
                 )}
-              </div>
+              </Link>
               <ul className="divide-y divide-[var(--panel-stroke)] px-3 py-2">
                 {elenco.length === 0 && <li className="py-3 text-sm text-text-3">Elenco a definir.</li>}
                 {elenco.map((j) => {
@@ -113,6 +117,12 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
                   );
                 })}
               </ul>
+              <Link
+                href={`${base}${caminhoDaEquipe(c, e)}`}
+                className="nao-imprimir hud-label flex items-center justify-between border-t border-hud px-4 py-2.5 !text-[12px] transition-colors hover:bg-[var(--row-hover)] hover:text-[var(--accent)]"
+              >
+                Jogos e números do time <span aria-hidden="true">→</span>
+              </Link>
             </section>
           );
         })}
