@@ -1,17 +1,15 @@
 import { BotaoImprimir } from '@/components/campeonato/BotaoImprimir';
-import { rotuloPosicao } from '@/lib/domain/tipos';
+import { ehGoleiro, rotuloPosicao } from '@/lib/domain/tipos';
 import { Cabecalho, Escudo, IconeLuva, SeloCapitao } from '@/components/campeonato/ui';
 import { fundoVisivel, textoSobre } from '@/lib/campeonato/cores';
 import { suspensoes } from '@/lib/campeonato/consultas';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
-import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
+import { compararNoElenco, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 
 /** Variável CSS no style, para a impressão reaproveitar a cor do time. */
 function variavel(nome: string, valor: string): Record<string, string> {
   return { [nome]: valor };
 }
-
-const ORDEM_POSICAO = { GOL: 0, LIN: 1, ZAG: 1, MEI: 1, ATA: 1 } as const;
 
 /** Elencos das equipes no padrão do manual de marca (malha de camisa, caixa a 45°, luva e C dourado). */
 export function PaginaEquipes({ c }: { c: Campeonato }) {
@@ -34,7 +32,8 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
         {c.equipes.map((e) => {
           const elenco = c.jogadores
             .filter((j) => j.equipeId === e.id)
-            .sort((a, b) => ORDEM_POSICAO[a.posicao] - ORDEM_POSICAO[b.posicao] || (a.numero ?? 99) - (b.numero ?? 99));
+            .map((j) => ({ ...j, goleiro: ehGoleiro(j.posicao), nome: j.nome }))
+            .sort(compararNoElenco(e.capitaoId));
           // Caixa do número: a secundária do time (manual), ou a primária quando a secundária some no marinho.
           const fundoNumero = fundoVisivel([e.corSecundaria, e.corPrimaria]);
           const textoNumero = fundoNumero ? textoSobre(fundoNumero) : 'var(--text1)';
@@ -68,7 +67,7 @@ export function PaginaEquipes({ c }: { c: Campeonato }) {
                 {elenco.length === 0 && <li className="py-3 text-sm text-text-3">Elenco a definir.</li>}
                 {elenco.map((j) => {
                   const ehCapitao = e.capitaoId === j.id;
-                  const ehGoleiro = j.posicao === 'GOL';
+                  const ehGoleiro = j.goleiro;
                   return (
                     <li
                       key={j.id}

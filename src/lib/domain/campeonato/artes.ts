@@ -10,7 +10,7 @@ import { calcularClassificacao } from './classificacao';
 import { ETAPAS_MATA_MATA } from './modelo';
 import { artilharia, assistencias } from './rankings';
 import type { Campeonato, Equipe, EventoPartida, Partida } from './tipos';
-import { nomeDoJogador } from './nomes';
+import { compararNoElenco, nomeDoJogador } from './nomes';
 
 export interface LadoArte {
   /** Sigla do time, ou a origem enquanto a vaga não estiver decidida ("3º Grupo Único"). */
@@ -442,7 +442,7 @@ export function elencosArte(c: Campeonato): ElencoArte[] {
     const jogadores = c.jogadores
       .filter((j) => j.equipeId === e.id)
       .map((j) => ({ id: j.id, nome: nomeDoJogador(j), goleiro: ehGoleiro(j.posicao), capitao: j.id === e.capitaoId, numero: j.numero }))
-      .sort((a, b) => Number(b.goleiro) - Number(a.goleiro) || Number(b.capitao) - Number(a.capitao) || a.nome.localeCompare(b.nome, 'pt-BR'));
+      .sort(compararNoElenco(e.capitaoId));
     return { equipe: equipeArte(e), jogadores };
   });
 }
