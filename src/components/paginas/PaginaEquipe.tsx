@@ -237,7 +237,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
         </section>
 
         {/* Elenco com estatísticas individuais */}
-        <section className="hud-card hud-clip modulo relative p-4 sm:p-5">
+        <section className="hud-card hud-clip modulo relative flex flex-col p-4 sm:p-5">
           <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-hud pb-3">
             <h2 className="titulo-hero t-sm text-2xl">Elenco e números</h2>
             <span className="hud-label !text-[12px]">{elenco.length} jogadores</span>
@@ -245,9 +245,12 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
           {elenco.length === 0 ? (
             <Vazio texto="Elenco a definir." detalhe="Os elencos saem no sorteio." />
           ) : (
-            <table className="w-full text-sm">
+            // A tabela estica até o fim do cartão: as linhas dividem a altura que sobra
+            // ao lado da lista de jogos, sem deixar vazio embaixo.
+            <div className="flex-1">
+            <table className="h-full w-full text-sm">
               <thead>
-                <tr className="hud-label !text-[11px] text-text-3">
+                <tr className="hud-label h-px !text-[11px] text-text-3">
                   <th className="pb-2 text-left font-semibold" colSpan={2}>Jogador</th>
                   <th className="w-9 pb-2 text-center font-semibold" title="Gols">G</th>
                   <th className="w-9 pb-2 text-center font-semibold" title="Assistências">A</th>
@@ -260,9 +263,9 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                   const ehCapitao = e.capitaoId === j.id;
                   return (
                     <tr key={j.id} className="align-middle">
-                      <td className="w-11 py-2">
+                      <td className="w-14 py-2.5">
                         <span
-                          className="numero corte-direita inline-flex h-7 w-9 items-center justify-center pr-1 text-lg"
+                          className="numero corte-direita inline-flex h-9 w-11 items-center justify-center pr-1 text-2xl"
                           style={{
                             background: j.numero !== undefined ? (fundoNumero ?? 'var(--surface3)') : 'var(--surface2)',
                             color: j.numero !== undefined ? textoNumero : 'var(--text3)',
@@ -271,9 +274,9 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                           {j.numero ?? '—'}
                         </span>
                       </td>
-                      <td className="py-2 pr-2">
+                      <td className="py-2.5 pr-2">
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate font-mono text-[15px] font-bold uppercase tracking-wide text-text-1">{nomeDoJogador(j)}</span>
+                          <span className="truncate font-mono text-[17px] font-bold uppercase tracking-wide text-text-1">{nomeDoJogador(j)}</span>
                           {j.goleiro && <IconeLuva tamanho={15} cor="var(--accent-armor)" />}
                           {ehCapitao && <SeloCapitao tamanho={18} />}
                           {situacao.get(j.id)?.suspenso && (
@@ -282,15 +285,15 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                             </span>
                           )}
                         </span>
-                        <span className="mt-0.5 block font-mono text-[11px] font-semibold uppercase tracking-wide text-text-3">
+                        <span className="mt-0.5 block font-mono text-[12px] font-semibold uppercase tracking-wide text-text-3">
                           {s?.goleiro
                             ? `${s.goleiro.jogos} ${s.goleiro.jogos === 1 ? 'jogo' : 'jogos'} · ${s.goleiro.golsSofridos} ${s.goleiro.golsSofridos === 1 ? 'sofrido' : 'sofridos'}${s.goleiro.defesas ? ` · ${s.goleiro.defesas} ${s.goleiro.defesas === 1 ? 'defesa' : 'defesas'}` : ''}`
                             : j.goleiro ? 'Goleiro' : rotuloPosicao(j.posicao)}
                           {s && s.penaltisConvertidos + s.penaltisPerdidos > 0 && ` · pênaltis ${s.penaltisConvertidos}/${s.penaltisConvertidos + s.penaltisPerdidos}`}
                         </span>
                       </td>
-                      <td className={`numero text-center text-xl ${zero(s?.gols ?? 0)}`}>{s?.gols ?? 0}</td>
-                      <td className={`numero text-center text-xl ${zero(s?.assistencias ?? 0)}`}>{s?.assistencias ?? 0}</td>
+                      <td className={`numero text-center text-2xl ${zero(s?.gols ?? 0)}`}>{s?.gols ?? 0}</td>
+                      <td className={`numero text-center text-2xl ${zero(s?.assistencias ?? 0)}`}>{s?.assistencias ?? 0}</td>
                       <td className="text-center">
                         {s && s.amarelos + s.vermelhos > 0 ? (
                           <span className="inline-flex items-center gap-2">
@@ -306,6 +309,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </section>
       </div>
