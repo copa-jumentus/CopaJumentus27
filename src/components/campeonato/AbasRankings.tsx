@@ -18,8 +18,7 @@ export function AbasRankings({ abas }: { abas: AbaRanking[] }) {
       <div
         role="tablist"
         aria-label="Categorias"
-        className="sticky top-[58px] z-30 -mx-4 grid grid-cols-2 gap-2 px-4 py-2 lg:hidden"
-        style={{ background: 'rgba(6, 18, 42, 0.94)', backdropFilter: 'blur(12px)' }}
+        className="barra-atalhos sticky top-[var(--altura-barra)] z-30 -mx-4 grid grid-cols-2 gap-2 px-4 py-2 lg:hidden"
       >
         {abas.map((a) => (
           <button
@@ -30,8 +29,7 @@ export function AbasRankings({ abas }: { abas: AbaRanking[] }) {
             aria-selected={ativa === a.id}
             aria-controls={`painel-${a.id}`}
             onClick={() => setAtiva(a.id)}
-            className="btn-mini whitespace-nowrap"
-            style={ativa === a.id ? { borderColor: 'var(--accent)', color: 'var(--dourado-claro)', background: 'var(--accent-subtle)' } : undefined}
+            className="chip-nav"
           >
             {a.titulo}
           </button>

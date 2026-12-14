@@ -27,7 +27,7 @@ export function PaginaClassificacao({ c, base }: { c: Campeonato; base: string }
       {!edicaoSemJogos(c) && c.fases.length > 1 && (
         <nav aria-label="Ir para a fase" className="flex flex-wrap gap-2 print:hidden">
           {c.fases.map((f) => (
-            <a key={f.id} href={`#fase-${f.id}`} className="btn-mini">
+            <a key={f.id} href={`#fase-${f.id}`} className="chip-nav">
               {f.tipo === 'grupos' ? 'Tabela' : f.nome}
             </a>
           ))}

@@ -9,9 +9,13 @@
    módulos de transmissão com cantos cortados a 45°.
    Atmosfera Vice City: só como luz no topo (noite roxa e âmbar), porque as
    telas do sistema são "peças de jogo" no manual.
-   Dark-only de propósito: a cerimônia acontece à noite.
+   Três temas (pedido do operador em 14/12/2026, "cores, temas"):
+   Noite (padrão, abaixo), Vice (céu roxo e âmbar) e Dia (claro, para ler sob sol).
+   O tema fica em <html data-tema>; um bloco com data-tema="noite" (palco do jogo,
+   cerimônia, telão) continua escuro em qualquer tema.
    ============================================================ */
-:root {
+:root,
+[data-tema='noite'] {
   /* Campo e superfícies: marinho profundo e marinho Jumentus */
   --background: #06122a;
   --bg: var(--background);
@@ -90,11 +94,149 @@
   --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --shadow-2: 0 0 0 1px rgba(212, 161, 42, 0.35), 0 6px 18px rgba(0, 0, 0, 0.35);
   --shadow-3: 0 0 36px rgba(255, 180, 88, 0.28);
-}
 
-html {
+  /* Tokens de tema: barras fixas, texto sobre o dourado, hovers e véus */
+  --on-accent: #06122a;
+  --nav-fill: rgba(6, 18, 42, 0.86);
+  --barra-fixa: rgba(6, 18, 42, 0.94);
+  --hover-acento: rgba(212, 161, 42, 0.08);
+  --hover-acento-forte: rgba(212, 161, 42, 0.16);
+  --veu: rgba(6, 18, 42, 0.72);
+  --veu-forte: rgba(6, 18, 42, 0.96);
+  --sombra-gaveta: 20px 0 40px rgba(0, 0, 0, 0.6);
+  --luz-topo: rgba(255, 180, 88, 0.14);
+  --grao: 0.04;
+  --placa: rgba(6, 18, 42, 0.86);
+  --zona-semi: rgba(212, 161, 42, 0.1);
+  --zona-repesca: rgba(201, 204, 209, 0.05);
+  --zona-fora: rgba(228, 0, 43, 0.08);
   color-scheme: dark;
 }
+
+/* ---------- Tema Vice: noite Vice City, acento âmbar e pôr do sol ---------- */
+[data-tema='vice'] {
+  --background: #12062a;
+  --bg: var(--background);
+  --surface1: #1e0838;
+  --surface2: #2a0e4f;
+  --surface3: #3b146b;
+  --border: #3b146b;
+  --border-visible: #5b2b8c;
+
+  --text1: #fbf3f6;
+  --text2: #e6d3ea;
+  --text3: #c9b0d6;
+  --text4: #bda2cc;
+
+  --accent: #ffb458;
+  --accent-subtle: #3d1838;
+  --dourado-claro: #ffe08a;
+  --dourado-escuro: #ff9b55;
+  --vermelho: #ff3d6e;
+
+  --success: #ffb458;
+  --success-bg: #3d1838;
+  --success-text: #ffe08a;
+  --warning: #ffe08a;
+  --warning-bg: #3d1838;
+  --warning-text: #ffe08a;
+  --error: #ff3d6e;
+  --error-bg: #4a0b2a;
+  --error-text: #ff8fae;
+
+  --accent-armor: #e6d3ea;
+
+  --gradient-leonida: linear-gradient(45deg, #f36a78 0%, #ff9b55 45%, #ffe08a 100%);
+  --gradient-dusk: linear-gradient(180deg, #3b146b 0%, #1e0838 36%, #12062a 78%);
+  --gradient-glow: radial-gradient(circle at center, rgba(255, 95, 162, 0.22) 0%, transparent 70%);
+
+  --panel-fill: rgba(30, 8, 56, 0.8);
+  --panel-stroke: rgba(255, 180, 88, 0.18);
+  --row-hover: rgba(255, 180, 88, 0.07);
+
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-2: 0 0 0 1px rgba(255, 180, 88, 0.4), 0 6px 18px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 0 36px rgba(255, 95, 162, 0.32);
+
+  --on-accent: #1e0838;
+  --nav-fill: rgba(18, 6, 42, 0.84);
+  --barra-fixa: rgba(18, 6, 42, 0.94);
+  --hover-acento: rgba(255, 180, 88, 0.08);
+  --hover-acento-forte: rgba(255, 180, 88, 0.16);
+  --veu: rgba(18, 6, 42, 0.72);
+  --veu-forte: rgba(18, 6, 42, 0.96);
+  --luz-topo: rgba(255, 95, 162, 0.2);
+  --placa: rgba(18, 6, 42, 0.86);
+  --zona-semi: rgba(255, 180, 88, 0.1);
+  --zona-repesca: rgba(230, 211, 234, 0.05);
+  --zona-fora: rgba(255, 61, 110, 0.1);
+  color-scheme: dark;
+}
+
+/* ---------- Tema Dia: papel off-white, marinho no texto, dourado escuro ----------
+   Feito para a beira do campo sob sol. O dourado claro some no branco, então o
+   acento de texto vira o dourado escuro do manual. */
+[data-tema='dia'] {
+  --background: #f4f2ec;
+  --bg: var(--background);
+  --surface1: #ffffff;
+  --surface2: #ece8de;
+  --surface3: #ddd7c8;
+  --border: #ddd7c8;
+  --border-visible: #bdb5a2;
+
+  --text1: #0b1f3f;
+  --text2: #2c3c5a;
+  --text3: #4a5873;
+  --text4: #515e77;
+
+  --accent: #7f5a0e;
+  --accent-subtle: #f6ebcc;
+  --dourado-claro: #7a560c;
+  --dourado-escuro: #5e420a;
+  --vermelho: #d10027;
+
+  --success: #7f5a0e;
+  --success-bg: #f6ebcc;
+  --success-text: #6b4c0c;
+  --warning: #7f5a0e;
+  --warning-bg: #f6ebcc;
+  --warning-text: #6b4c0c;
+  --error: #d10027;
+  --error-bg: #fde4e8;
+  --error-text: #a3001e;
+
+  --accent-armor: #4a5873;
+
+  --gradient-leonida: linear-gradient(45deg, #9c6f14 0%, #f2cb57 55%, #d4a12a 100%);
+  --gradient-dusk: linear-gradient(180deg, #fbe4d2 0%, #f6efe6 22%, #f4f2ec 55%, #ece9e1 100%);
+  --gradient-glow: radial-gradient(circle at center, rgba(212, 161, 42, 0.18) 0%, transparent 70%);
+
+  --panel-fill: rgba(255, 255, 255, 0.9);
+  --panel-stroke: rgba(11, 31, 63, 0.14);
+  --row-hover: rgba(156, 111, 20, 0.08);
+
+  --shadow-1: 0 1px 2px rgba(11, 31, 63, 0.08);
+  --shadow-2: 0 0 0 1px rgba(156, 111, 20, 0.5), 0 6px 18px rgba(11, 31, 63, 0.12);
+  --shadow-3: 0 0 30px rgba(255, 155, 85, 0.3);
+
+  --on-accent: #06122a;
+  --nav-fill: rgba(255, 255, 255, 0.88);
+  --barra-fixa: rgba(244, 242, 236, 0.95);
+  --hover-acento: rgba(156, 111, 20, 0.08);
+  --hover-acento-forte: rgba(156, 111, 20, 0.16);
+  --veu: rgba(11, 31, 63, 0.45);
+  --veu-forte: rgba(244, 242, 236, 0.97);
+  --sombra-gaveta: 20px 0 40px rgba(11, 31, 63, 0.18);
+  --luz-topo: rgba(255, 155, 85, 0.18);
+  --grao: 0.025;
+  --placa: #ffffff;
+  --zona-semi: rgba(212, 161, 42, 0.14);
+  --zona-repesca: rgba(11, 31, 63, 0.035);
+  --zona-fora: rgba(209, 0, 39, 0.06);
+  color-scheme: light;
+}
+
 
 /* ---------- Resposta ----------
    Latencia e o chao de tudo: no instante em que aparece atraso, a sensacao de
@@ -112,7 +254,7 @@ body {
   background-color: var(--background);
   /* Luz âmbar sutil no topo (Vice City) sobre a noite que desce ao marinho */
   background-image:
-    radial-gradient(ellipse 70% 38% at 50% 0%, rgba(255, 180, 88, 0.14) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 38% at 50% 0%, var(--luz-topo) 0%, transparent 70%),
     var(--gradient-dusk);
   background-attachment: fixed;
   color: var(--text1);
@@ -126,7 +268,7 @@ body {
   inset: 0;
   z-index: 100;
   pointer-events: none;
-  opacity: 0.04;
+  opacity: var(--grao);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -164,7 +306,7 @@ body {
 
 /* ---------- Destaque de linha ativa ou recém-sorteada ---------- */
 .linha-selecionada {
-  background: rgba(212, 161, 42, 0.14);
+  background: var(--hover-acento-forte);
   border-left: 3px solid var(--accent);
   padding-left: 0.5rem;
 }
@@ -349,7 +491,7 @@ body {
   justify-content: center;
   min-height: 3rem;
   background-image: var(--gradient-leonida);
-  color: #06122a;
+  color: var(--on-accent);
   font-family: var(--font-display);
   text-transform: uppercase;
   font-size: 1.125rem;
@@ -372,7 +514,7 @@ body {
   outline: none;
 }
 .btn-cta:focus-visible {
-  outline: 2px solid #f4f2ec;
+  outline: 2px solid var(--text1);
   outline-offset: 2px;
 }
 .btn-cta:active:not(:disabled) {
@@ -646,7 +788,7 @@ main:has(.tela-cheia) {
 
 /* Contraste alto: fundo quase solido e borda definida. */
 @media (prefers-contrast: more) {
-  :root {
+  :root:not([data-tema='dia']) {
     --panel-fill: var(--surface1);
     --panel-stroke: var(--text2);
     --text2: #e6dff5;
@@ -657,20 +799,20 @@ main:has(.tela-cheia) {
     border-width: 2px;
   }
   .btn-cta {
-    border-color: #ffffff;
+    border-color: var(--text1);
   }
 }
 
 /* ---------- Pop-up de troca de senha ----------
    Fundo escurecido e desfocado; o painel materializa com .animar-revelar. */
 .modal-fundo {
-  background: rgba(6, 18, 42, 0.72);
+  background: var(--veu);
   backdrop-filter: blur(6px);
   animation: revelarSuave var(--duration-medium) var(--ease) both;
 }
 @media (prefers-reduced-transparency: reduce) {
   .modal-fundo {
-    background: rgba(6, 18, 42, 0.96);
+    background: var(--veu-forte);
     backdrop-filter: none;
   }
 }
@@ -760,25 +902,25 @@ main:has(.tela-cheia) {
 }
 .item-nav-admin:hover {
   color: var(--text1);
-  background: rgba(212, 161, 42, 0.08);
+  background: var(--hover-acento);
 }
 .item-nav-admin:active {
-  background: rgba(212, 161, 42, 0.16);
+  background: var(--hover-acento-forte);
 }
 .item-nav-admin[data-ativo] {
-  color: #06122a;
+  color: var(--on-accent);
   font-weight: 700;
   background-image: var(--gradient-leonida);
   margin-right: 14px;
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
 }
 .gaveta-admin {
-  background: var(--surface1, #0b1f3f);
-  box-shadow: 20px 0 40px rgba(0, 0, 0, 0.6);
+  background: var(--surface1);
+  box-shadow: var(--sombra-gaveta);
   animation: gaveta-entra 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .veu-gaveta {
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--veu);
   animation: veu-entra 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 @keyframes gaveta-entra {
@@ -817,13 +959,13 @@ main:has(.tela-cheia) {
   }
 }
 .secao-arte:hover {
-  background: #132a52;
+  background: var(--surface2);
 }
 .secao-arte:active {
   transform: translateY(1px);
 }
 .secao-arte[data-ativo] {
-  background: #132a52;
+  background: var(--surface2);
   border-bottom-color: var(--accent);
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -836,7 +978,7 @@ main:has(.tela-cheia) {
   min-height: 2.75rem;
   padding: 0 1rem;
   background: var(--bg);
-  border: 1px solid #2b4470;
+  border: 1px solid var(--border-visible);
   color: var(--text2);
   font-family: var(--font-barlow-condensed), sans-serif;
   font-weight: 700;
@@ -851,7 +993,7 @@ main:has(.tela-cheia) {
 }
 .opcao-arte[data-ativo] {
   background-image: var(--gradient-leonida);
-  color: #06122a;
+  color: var(--on-accent);
   border-color: transparent;
 }
 .opcao-arte:disabled {
@@ -871,11 +1013,11 @@ main:has(.tela-cheia) {
   -webkit-tap-highlight-color: transparent;
 }
 .linha-arte:active:not(:disabled) {
-  background: #10244a;
+  background: var(--surface2);
 }
 .linha-arte[data-ativo] {
   border-left-color: var(--accent);
-  background: #132a52;
+  background: var(--surface2);
 }
 .linha-arte:disabled {
   opacity: 0.45;
@@ -889,7 +1031,7 @@ main:has(.tela-cheia) {
 }
 .linha-arte[data-ativo] .bolinha {
   border-color: var(--accent);
-  background: radial-gradient(#f2cb57 45%, transparent 50%);
+  background: radial-gradient(var(--accent) 45%, transparent 50%);
 }
 /* No celular, o botão de baixar fica fixo no rodapé. */
 @media (max-width: 1023px) {
@@ -900,7 +1042,305 @@ main:has(.tela-cheia) {
     bottom: 0;
     z-index: 40;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
-    background: rgba(6, 18, 42, 0.96);
-    border-top: 1px solid rgba(212, 161, 42, 0.4);
+    background: var(--barra-fixa);
+    border-top: 1px solid var(--accent);
   }
+}
+
+/* Bloco que fica escuro em qualquer tema (palco do jogo, telas projetadas):
+   o texto herdado também volta para o off-white. */
+[data-tema='noite'],
+[data-tema='vice'] {
+  color: var(--text1);
+}
+
+/* ============================================================
+   NAVEGAÇÃO (revisão visual de 14/12/2026)
+   Barra de transmissão: brasão + assinatura, links em Barlow Condensed com
+   filete dourado no item ativo, botões quadrados de ponta cortada.
+   ============================================================ */
+:root {
+  --altura-barra: 58px;
+}
+@media (min-width: 640px) {
+  :root {
+    --altura-barra: 66px;
+  }
+}
+
+.barra-topo {
+  background: var(--nav-fill);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+
+.marca-barra {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.marca-barra:active {
+  transform: scale(0.98);
+}
+
+.link-barra {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text2);
+  transition:
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+.link-barra::after {
+  content: '';
+  position: absolute;
+  left: 0.8rem;
+  right: 0.8rem;
+  bottom: 0;
+  height: 3px;
+  background-image: var(--gradient-leonida);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-medium) var(--ease);
+}
+.link-barra:hover {
+  color: var(--text1);
+  background: var(--hover-acento);
+}
+.link-barra:hover::after {
+  transform: scaleX(0.35);
+}
+.link-barra[data-ativo] {
+  color: var(--text1);
+  background: linear-gradient(180deg, transparent 30%, var(--hover-acento) 100%);
+}
+.link-barra[data-ativo]::after {
+  transform: scaleX(1);
+}
+.link-barra[data-ativo] svg {
+  color: var(--accent);
+}
+.link-barra:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+/* Botão quadrado da barra (tema, admin): reto, com a ponta direita cortada */
+.botao-barra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  min-width: 2.5rem;
+  background: var(--surface1);
+  border: 1px solid var(--border-visible);
+  color: var(--text1);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+.botao-barra:hover,
+.botao-barra[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--dourado-claro);
+}
+.botao-barra:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.botao-barra:active {
+  transform: scale(0.96);
+}
+
+/* Menu flutuante (tema): vidro, canto cortado, materializa */
+.menu-flutuante {
+  background: var(--surface1);
+  border: 1px solid var(--panel-stroke);
+  box-shadow: var(--shadow-2);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  animation: revelar var(--duration-medium) var(--ease) both;
+}
+.item-menu-flutuante {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.6rem;
+  color: var(--text1);
+  min-height: 3rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+.item-menu-flutuante:hover,
+.item-menu-flutuante:focus-visible {
+  background: var(--hover-acento);
+  outline: none;
+}
+.item-menu-flutuante:active {
+  background: var(--hover-acento-forte);
+}
+.item-menu-flutuante[aria-checked='true'] {
+  background: var(--hover-acento);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Barra inferior do celular: o item ativo ganha a peça dourada de ponta cortada */
+.nav-inferior {
+  background: var(--nav-fill);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.item-nav-inferior {
+  display: flex;
+  height: 4rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text3);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--duration-fast) var(--ease);
+}
+.icone-nav-inferior {
+  display: inline-flex;
+  height: 1.85rem;
+  width: 2.6rem;
+  align-items: center;
+  justify-content: center;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.item-nav-inferior:active .icone-nav-inferior {
+  transform: scale(0.9);
+}
+.item-nav-inferior[data-ativo] {
+  color: var(--text1);
+}
+.item-nav-inferior[data-ativo] .icone-nav-inferior {
+  background-image: var(--gradient-leonida);
+  color: var(--on-accent);
+}
+
+.link-rodape {
+  transition: color var(--duration-fast) var(--ease);
+}
+.link-rodape:hover {
+  color: var(--text1);
+}
+
+/* Atalhos de seção (Próximo, Dia 1, R1…, abas): chips retos de ponta cortada */
+.chip-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  min-width: 2.75rem;
+  padding: 0 0.9rem;
+  background: var(--surface1);
+  border: 1px solid var(--border-visible);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+.chip-nav:hover {
+  border-color: var(--accent);
+  color: var(--text1);
+}
+.chip-nav:active {
+  transform: scale(0.96);
+}
+.chip-nav[aria-selected='true'],
+.chip-nav[data-ativo] {
+  background: var(--accent-subtle);
+  border-color: var(--accent);
+  color: var(--dourado-claro);
+}
+.chip-nav[data-ao-vivo] {
+  border-color: var(--vermelho);
+  color: var(--error-text);
+}
+.chip-nav[data-agora] {
+  border-color: var(--accent);
+  color: var(--dourado-claro);
+}
+/* Rodadas: chips menores, numa trilha só */
+.chip-nav.chip-pequeno {
+  min-height: 2.25rem;
+  min-width: 2.5rem;
+  padding: 0 0.6rem;
+  font-size: 13px;
+}
+
+/* Barra fixa de atalhos sob a barra do site */
+.barra-atalhos {
+  background: var(--barra-fixa);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--panel-stroke);
+}
+
+/* Grupos do menu do admin */
+.titulo-grupo-admin {
+  padding: 1rem 0.9rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+li:first-child > .titulo-grupo-admin {
+  padding-top: 0.25rem;
+}
+.painel-nav-admin {
+  background: var(--panel-fill);
+  border: 1px solid var(--panel-stroke);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.item-nav-admin svg {
+  color: var(--text3);
+  transition: color var(--duration-fast) var(--ease);
+}
+.item-nav-admin:hover svg {
+  color: var(--accent);
+}
+.item-nav-admin[data-ativo] svg {
+  color: var(--on-accent);
 }

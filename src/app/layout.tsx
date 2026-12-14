@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { Anton, Barlow, Barlow_Condensed } from 'next/font/google';
 import localFont from 'next/font/local';
 import { Navbar, Rodape } from '@/components/Navbar';
+import { AplicarTema } from '@/components/SeletorTema';
+import { SCRIPT_TEMA } from '@/lib/tema/tema';
 import { NOME_COMPETICAO, SUBTITULO_COMPETICAO } from '@/lib/config';
 import './globals.css';
 
@@ -42,13 +44,22 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // As variaveis de fonte ficam no <html> para existirem no :root, onde
     // globals.css compoe --font-display / --font-sans / --font-mono.
-    <html lang="pt-BR" className={`${anton.variable} ${bigShoulders.variable} ${barlowCondensed.variable} ${barlow.variable}`}>
+    // suppressHydrationWarning: o script do <head> põe data-tema antes do React hidratar.
+    <html
+      lang="pt-BR"
+      className={`${anton.variable} ${bigShoulders.variable} ${barlowCondensed.variable} ${barlow.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body>
+        <AplicarTema />
         <div className="grain-overlay" aria-hidden="true" />
         <div className="scroll-edge" aria-hidden="true" />
         <Navbar />
-        {/* 58 px = barra (56) + filete (2). O espaço de respiro fica com cada tela. */}
-        <main className="pt-[58px]">{children}</main>
+        {/* --altura-barra = barra + filete (58 px no celular, 66 px no computador). */}
+        <main className="pt-[var(--altura-barra)]">{children}</main>
         <Rodape />
         <AvisoAtualizacao />
       </body>

@@ -1,25 +1,27 @@
 import Link from 'next/link';
 import { GuardaAdmin } from '@/components/admin/GuardaAdmin';
-import { NavAdmin } from '@/components/admin/NavAdmin';
+import { NavAdmin, type ItemAdmin } from '@/components/admin/NavAdmin';
+import { SeletorTema } from '@/components/SeletorTema';
 import { exigirAdmin } from '@/lib/auth/servidor';
 import { idDoCampeonatoDoAdmin } from '@/lib/campeonato/selecao';
 import { ROTULO_STATUS_CAMPEONATO } from '@/lib/domain/campeonato/tipos';
 import { listarCampeonatos } from '@/lib/repo/campeonato-repo';
 import { sair } from '../acoes-conta';
 
-const ITENS = [
-  { href: '/admin', rotulo: 'Painel' },
-  { href: '/admin/campeonatos', rotulo: 'Campeonatos' },
-  { href: '/admin/inscricoes', rotulo: 'Inscrições' },
-  { href: '/admin/campeonato', rotulo: 'Campeonato' },
-  { href: '/admin/fases', rotulo: 'Fases e grupos' },
-  { href: '/admin/partidas', rotulo: 'Partidas' },
-  { href: '/admin/equipes', rotulo: 'Equipes' },
-  { href: '/admin/pagamentos', rotulo: 'Pagamentos' },
-  { href: '/admin/financeiro', rotulo: 'Financeiro' },
-  { href: '/admin/artes', rotulo: 'Artes' },
-  { href: '/sorteio', rotulo: 'Sorteio' },
-  { href: '/admin/admins', rotulo: 'Admins' },
+const ITENS: readonly ItemAdmin[] = [
+  { href: '/admin', rotulo: 'Painel', icone: 'painel' },
+  { href: '/admin/campeonatos', rotulo: 'Campeonatos', icone: 'campeonatos', grupo: 'Campeonato' },
+  { href: '/admin/campeonato', rotulo: 'Dados e regras', icone: 'campeonato' },
+  { href: '/admin/inscricoes', rotulo: 'Inscrições', icone: 'inscricoes' },
+  { href: '/admin/equipes', rotulo: 'Equipes', icone: 'equipes' },
+  { href: '/sorteio', rotulo: 'Sorteio', icone: 'sorteio' },
+  { href: '/admin/fases', rotulo: 'Fases e grupos', icone: 'fases', grupo: 'Jogos' },
+  { href: '/admin/partidas', rotulo: 'Partidas', icone: 'partidas' },
+  { href: '/admin/mesario', rotulo: 'Modo Mesário', icone: 'mesario' },
+  { href: '/admin/pagamentos', rotulo: 'Pagamentos', icone: 'pagamentos', grupo: 'Dinheiro' },
+  { href: '/admin/financeiro', rotulo: 'Financeiro', icone: 'financeiro' },
+  { href: '/admin/artes', rotulo: 'Artes', icone: 'artes', grupo: 'Divulgação' },
+  { href: '/admin/admins', rotulo: 'Admins', icone: 'admins', grupo: 'Acesso' },
 ];
 
 export default async function LayoutAdmin({ children }: { children: React.ReactNode }) {
@@ -37,6 +39,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
             Área dos admins
           </span>
           <div className="ml-auto flex items-center gap-2">
+            <SeletorTema />
             <Link href="/admin/conta" className="btn-mini" title="Minha conta">
               {conta.nome}
             </Link>
@@ -47,7 +50,7 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
             </form>
           </div>
         </div>
-        <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+        <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
           <aside className="hidden lg:block">
             <NavAdmin itens={ITENS} modo="lateral" />
           </aside>

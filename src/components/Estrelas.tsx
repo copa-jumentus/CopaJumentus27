@@ -33,8 +33,8 @@ export function Estrelas({ nivel, tamanho = 16, pulsar = true }: Props) {
           >
             <path
               d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.6 5.9 20.8 7.3 14l-5-4.6 6.8-.8z"
-              fill={ativa ? (alto ? 'var(--accent-orange)' : '#ffffff') : 'none'}
-              stroke={ativa ? 'rgba(0,0,0,0.45)' : 'rgba(255,255,255,0.4)'}
+              fill={ativa ? (alto ? 'var(--accent-orange)' : 'var(--text1)') : 'none'}
+              stroke={ativa ? 'rgba(0,0,0,0.45)' : 'var(--border-visible)'}
               strokeWidth="1.5"
               strokeLinejoin="round"
             />

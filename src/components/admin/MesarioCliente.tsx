@@ -7,6 +7,7 @@
 // id próprio e o servidor ignora repetidas). Regras: lib/domain/campeonato/mesario.ts.
 
 import { usarConfirmacao } from './usar-confirmacao';
+import { SeletorTema } from '@/components/SeletorTema';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lerEstadoMesario, operarMesario } from '@/app/admin/acoes-mesario';
@@ -257,6 +258,7 @@ export function MesarioCliente(props: Props) {
         )}
         <p className="hud-label min-w-0 flex-1 truncate !text-[13px]">{props.titulo}</p>
         <SeloConexao conexao={conexao} naFila={daPartida.length} />
+        <SeletorTema />
       </header>
 
       <main className="mx-auto max-w-3xl space-y-4 px-3 pt-3">
