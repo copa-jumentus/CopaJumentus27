@@ -1,0 +1,261 @@
+// Tela de uma equipe (esboço pedido pelo operador em 14/12/2026): campanha, jogos
+// e estatísticas individuais do elenco, tudo calculado das súmulas (nada gravado).
+
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { LinhaPartida } from '@/components/campeonato/Partidas';
+import { Cartao, Escudo, IconeLuva, SeloCapitao, Vazio } from '@/components/campeonato/ui';
+import { fundoVisivel, textoSobre } from '@/lib/campeonato/cores';
+import { indices, suspensoes } from '@/lib/campeonato/consultas';
+import { acharEquipe, resultadoPara, resumoDaEquipe, type EstatisticaJogador, type Resultado } from '@/lib/domain/campeonato/equipe';
+import { compararNoElenco, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
+import type { Campeonato } from '@/lib/domain/campeonato/tipos';
+import { ehGoleiro, rotuloPosicao } from '@/lib/domain/tipos';
+
+const COR_RESULTADO: Record<Resultado, { fundo: string; texto: string; nome: string }> = {
+  V: { fundo: 'var(--accent)', texto: 'var(--on-accent)', nome: 'Vitória' },
+  E: { fundo: 'var(--surface3)', texto: 'var(--text1)', nome: 'Empate' },
+  D: { fundo: 'var(--vermelho)', texto: '#ffffff', nome: 'Derrota' },
+};
+
+function SeloResultado({ r, tamanho = 'md' }: { r: Resultado; tamanho?: 'sm' | 'md' }) {
+  const cor = COR_RESULTADO[r];
+  return (
+    <span
+      className={`numero corte-direita inline-flex items-center justify-center pr-0.5 ${tamanho === 'sm' ? 'h-5 w-6 text-sm' : 'h-7 w-8 text-lg'}`}
+      style={{ background: cor.fundo, color: cor.texto }}
+      title={cor.nome}
+      aria-label={cor.nome}
+    >
+      {r}
+    </span>
+  );
+}
+
+function Indicador({ valor, rotulo, destaque }: { valor: string | number; rotulo: string; destaque?: boolean }) {
+  return (
+    <div className="hud-card px-3 py-3 text-center">
+      <p className="numero text-3xl sm:text-4xl" style={{ color: destaque ? 'var(--accent)' : 'var(--text1)' }}>
+        {valor}
+      </p>
+      <p className="hud-label mt-1 !text-[11px]">{rotulo}</p>
+    </div>
+  );
+}
+
+function Destaque({ titulo, nome, valor, unidade }: { titulo: string; nome?: string; valor: number; unidade: string }) {
+  return (
+    <div className="hud-card hud-clip relative flex items-center gap-3 overflow-hidden px-4 py-3">
+      <span className="absolute inset-y-0 left-0 w-[4px]" style={{ background: 'var(--gradient-leonida)' }} aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="hud-label !text-[11px]">{titulo}</p>
+        <p className="truncate font-mono text-base font-bold uppercase tracking-wide text-text-1">{nome ?? '—'}</p>
+      </div>
+      <p className="text-right">
+        <span className="numero block text-3xl text-[var(--accent)]">{valor}</span>
+        <span className="hud-label !text-[10px]">{unidade}</span>
+      </p>
+    </div>
+  );
+}
+
+const zero = (n: number) => (n === 0 ? 'text-text-3' : 'text-text-1');
+
+export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; chave: string }) {
+  const e = acharEquipe(c, chave);
+  if (!e) notFound();
+  const r = resumoDaEquipe(c, e.id)!;
+  const { equipe } = indices(c);
+  const situacao = suspensoes(c);
+  const stats = new Map(r.estatisticas.map((s) => [s.jogadorId, s]));
+
+  const elenco = c.jogadores
+    .filter((j) => j.equipeId === e.id)
+    .map((j) => ({ ...j, goleiro: ehGoleiro(j.posicao) }))
+    .sort(compararNoElenco(e.capitaoId));
+
+  const lider = (campo: 'gols' | 'assistencias') =>
+    [...r.estatisticas].filter((s) => s[campo] > 0).sort((a, b) => b[campo] - a[campo])[0];
+  const artilheiro = lider('gols');
+  const garcom = lider('assistencias');
+  const nomeDe = (s?: EstatisticaJogador) => {
+    const j = s && c.jogadores.find((x) => x.id === s.jogadorId);
+    return j ? nomeDoJogador(j) : undefined;
+  };
+  const goleiro = [...r.estatisticas].filter((s) => s.goleiro).sort((a, b) => b.goleiro!.jogos - a.goleiro!.jogos)[0];
+
+  const fundoNumero = fundoVisivel([e.corSecundaria, e.corPrimaria]);
+  const textoNumero = fundoNumero ? textoSobre(fundoNumero) : 'var(--text1)';
+  const ultimos = r.campanha.sequencia.slice(-5);
+  const encerrados = r.partidas.filter((p) => p.status === 'encerrada').length;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 pb-20 pt-6 sm:pt-8">
+      <Link href={`${base}/equipes`} className="hud-label inline-flex items-center gap-1.5 !text-[12px] hover:text-[var(--accent)]">
+        <span aria-hidden="true">←</span> Todas as equipes
+      </Link>
+
+      {/* Cabeça da equipe nas cores do time: faixa a 45° (manual §7.3), escudo grande, posição e sequência */}
+      <header
+        data-tema="noite"
+        className="hud-clip modulo relative overflow-hidden"
+        style={{
+          color: e.corTexto,
+          backgroundImage: `linear-gradient(135deg, ${e.corPrimaria} 0 78%, ${e.corSecundaria} 78% 88%, ${e.corPrimaria} 88% 90.5%, #D4A12A 90.5% 93%, ${e.corPrimaria} 93%)`,
+        }}
+      >
+        <div className="pointer-events-none absolute inset-0 opacity-[0.08]" style={{ backgroundImage: 'repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 7px)' }} aria-hidden="true" />
+        <div className="relative flex flex-col gap-5 px-5 py-6 sm:flex-row sm:items-center sm:px-8 sm:py-8">
+          <div className="flex items-center gap-4 sm:gap-6">
+            <Escudo equipe={e} tamanho={96} />
+            <div className="min-w-0">
+              <p className="font-mono text-[12px] font-bold uppercase tracking-[0.14em] opacity-85">
+                {e.sigla}
+                {e.numeroTabela !== undefined && <span> · T{e.numeroTabela}</span>}
+              </p>
+              <h1 className="titulo-hero t-xl text-4xl leading-[1.02] sm:text-6xl" style={{ color: e.corTexto }}>
+                {e.nome}
+              </h1>
+              {r.grupo && (
+                <p className="mt-2 font-mono text-sm font-bold uppercase tracking-wide opacity-90">
+                  {r.grupo.posicao}º no {r.grupo.grupoNome} · {r.grupo.pontos} {r.grupo.pontos === 1 ? 'ponto' : 'pontos'}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="sm:ml-auto sm:text-right">
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] opacity-80">Últimos jogos</p>
+            <div className="mt-1.5 flex gap-1.5 sm:justify-end">
+              {ultimos.length === 0 ? (
+                <span className="font-mono text-sm font-semibold uppercase opacity-80">Ainda não jogou</span>
+              ) : (
+                ultimos.map((x, i) => <SeloResultado key={i} r={x} />)
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Números da campanha */}
+      <section aria-label="Campanha" className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+        <Indicador valor={r.campanha.jogos} rotulo="Jogos" />
+        <Indicador valor={r.campanha.vitorias} rotulo="Vitórias" destaque />
+        <Indicador valor={r.campanha.empates} rotulo="Empates" />
+        <Indicador valor={r.campanha.derrotas} rotulo="Derrotas" />
+        <Indicador valor={r.campanha.golsPro} rotulo="Gols pró" />
+        <Indicador valor={r.campanha.golsContra} rotulo="Gols contra" />
+        <Indicador valor={r.campanha.saldo > 0 ? `+${r.campanha.saldo}` : r.campanha.saldo} rotulo="Saldo" />
+        <Indicador valor={`${r.campanha.aproveitamento}%`} rotulo="Aproveit." destaque />
+      </section>
+
+      {/* Destaques do time */}
+      <section aria-label="Destaques" className="grid gap-2 sm:grid-cols-3">
+        <Destaque titulo="Artilheiro do time" nome={nomeDe(artilheiro)} valor={artilheiro?.gols ?? 0} unidade="gols" />
+        <Destaque titulo="Garçom do time" nome={nomeDe(garcom)} valor={garcom?.assistencias ?? 0} unidade="assist." />
+        <Destaque titulo="Paredão" nome={nomeDe(goleiro)} valor={goleiro?.goleiro?.semSofrerGol ?? 0} unidade="sem sofrer gol" />
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.15fr]">
+        {/* Jogos da equipe */}
+        <section className="hud-card hud-clip modulo relative p-4 sm:p-5">
+          <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-hud pb-3">
+            <h2 className="titulo-hero t-sm text-2xl">Jogos</h2>
+            <span className="hud-label !text-[12px]">
+              {encerrados} de {r.partidas.length} jogados
+            </span>
+          </div>
+          {r.partidas.length === 0 ? (
+            <Vazio texto="Sem jogos ainda." detalhe="Os confrontos aparecem aqui depois do sorteio." />
+          ) : (
+            <ol className="space-y-2">
+              {r.partidas.map((p) => {
+                const res = resultadoPara(p, e.id);
+                return (
+                  <li key={p.id} className="flex items-center gap-2">
+                    <span className="w-8 shrink-0 text-center">{res ? <SeloResultado r={res} tamanho="sm" /> : <span className="text-text-3">·</span>}</span>
+                    <div className="min-w-0 flex-1">
+                      <LinhaPartida c={c} partida={p} equipe={equipe} href={`${base}/jogos/${p.id}`} destaque={p.id === r.proximo?.id} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+
+        {/* Elenco com estatísticas individuais */}
+        <section className="hud-card hud-clip modulo relative p-4 sm:p-5">
+          <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-hud pb-3">
+            <h2 className="titulo-hero t-sm text-2xl">Elenco e números</h2>
+            <span className="hud-label !text-[12px]">{elenco.length} jogadores</span>
+          </div>
+          {elenco.length === 0 ? (
+            <Vazio texto="Elenco a definir." detalhe="Os elencos saem no sorteio." />
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="hud-label !text-[11px] text-text-3">
+                  <th className="pb-2 text-left font-semibold" colSpan={2}>Jogador</th>
+                  <th className="w-9 pb-2 text-center font-semibold" title="Gols">G</th>
+                  <th className="w-9 pb-2 text-center font-semibold" title="Assistências">A</th>
+                  <th className="w-16 pb-2 text-center font-semibold" title="Cartões">Cartões</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--panel-stroke)]">
+                {elenco.map((j) => {
+                  const s = stats.get(j.id);
+                  const ehCapitao = e.capitaoId === j.id;
+                  return (
+                    <tr key={j.id} className="align-middle">
+                      <td className="w-11 py-2">
+                        <span
+                          className="numero corte-direita inline-flex h-7 w-9 items-center justify-center pr-1 text-lg"
+                          style={{
+                            background: j.numero !== undefined ? (fundoNumero ?? 'var(--surface3)') : 'var(--surface2)',
+                            color: j.numero !== undefined ? textoNumero : 'var(--text3)',
+                          }}
+                        >
+                          {j.numero ?? '—'}
+                        </span>
+                      </td>
+                      <td className="py-2 pr-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate font-mono text-[15px] font-bold uppercase tracking-wide text-text-1">{nomeDoJogador(j)}</span>
+                          {j.goleiro && <IconeLuva tamanho={15} cor="var(--accent-armor)" />}
+                          {ehCapitao && <SeloCapitao tamanho={18} />}
+                          {situacao.get(j.id)?.suspenso && (
+                            <span className="corte-direita hud-label px-1.5 py-0.5 !text-[10px]" style={{ background: 'var(--vermelho)', color: '#ffffff' }}>
+                              Suspenso
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block font-mono text-[11px] font-semibold uppercase tracking-wide text-text-3">
+                          {s?.goleiro
+                            ? `${s.goleiro.jogos} ${s.goleiro.jogos === 1 ? 'jogo' : 'jogos'} · ${s.goleiro.golsSofridos} sofridos · ${s.goleiro.defesas} defesas`
+                            : rotuloPosicao(j.posicao)}
+                          {s && s.penaltisConvertidos + s.penaltisPerdidos > 0 && ` · pênaltis ${s.penaltisConvertidos}/${s.penaltisConvertidos + s.penaltisPerdidos}`}
+                        </span>
+                      </td>
+                      <td className={`numero text-center text-xl ${zero(s?.gols ?? 0)}`}>{s?.gols ?? 0}</td>
+                      <td className={`numero text-center text-xl ${zero(s?.assistencias ?? 0)}`}>{s?.assistencias ?? 0}</td>
+                      <td className="text-center">
+                        {s && s.amarelos + s.vermelhos > 0 ? (
+                          <span className="inline-flex items-center gap-2">
+                            {s.amarelos > 0 && <span className="inline-flex items-center gap-0.5"><Cartao cor="amarelo" /><span className="numero text-base">{s.amarelos}</span></span>}
+                            {s.vermelhos > 0 && <span className="inline-flex items-center gap-0.5"><Cartao cor="vermelho" /><span className="numero text-base">{s.vermelhos}</span></span>}
+                          </span>
+                        ) : (
+                          <span className="text-text-3">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
