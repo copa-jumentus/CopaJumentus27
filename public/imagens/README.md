@@ -4,7 +4,7 @@ Servidas pelo Next a partir de `/imagens/...`.
 
 | Pasta | Conteúdo | Regra |
 |---|---|---|
-| `logo/` | Logo oficial (escudo marinho, contorno dourado, "J" com cabeça de jumento) em PNG transparente e PDF, mais as versões com brilho e neon | Não redesenhar nem distorcer a logo. Use a versão `copa-jumentus-logo.png` como base. |
+| `logo/` | Logo oficial (escudo marinho, contorno dourado, "J" com cabeça de jumento) em PNG transparente e PDF, mais a versão neon | Não redesenhar nem distorcer a logo. Use a versão `copa-jumentus-logo.png` como base. |
 | `uniformes/` | Prancha com os kits finais dos 8 times | Referência para camisas e artes; atualize se algum kit mudar. |
 | `escudos/` | Escudos dos 8 times, fundo transparente, 512 px no lado maior (`Time.escudo`, fase 2) | Nome do arquivo = slug do time, ex.: `inter-miami.webp`, `lafc.webp`. |
 | `escudos/selecoes/` | Escudos das seleções da edição Copa do Mundo (2026), enviados pelo operador; fundo transparente, 256 px no lado maior | `alemanha`, `argentina`, `brasil`, `espanha`, `franca`, `portugal` (`.webp`). |

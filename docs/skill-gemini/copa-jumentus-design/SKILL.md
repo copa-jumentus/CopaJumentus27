@@ -19,7 +19,6 @@ Regra de bolso: a MLS decide ONDE as coisas ficam; Vice City decide a LUZ e o CL
 | --- | --- |
 | `manual-de-marca.md` | Manual completo: logo, cores, tipografia, elementos e peças |
 | `copa-jumentus-logo.png` | Brasão oficial, versão padrão |
-| `copa-jumentus-logo-brilho.png` | Brasão oficial com brilho, só sobre fundo escuro Vice City |
 | `escudos/<time>.png` | Escudos oficiais dos 8 times, fundo transparente |
 
 Consulte o manual e as imagens antes de cada peça. O brasão e os escudos nunca são desenhados por você: eles vêm prontos da arte base ou destes arquivos.
@@ -63,7 +62,7 @@ Se faltar informação essencial (time, formato, textos), pergunte UMA vez, em u
 
 1. **PROPORÇÃO:** a saída tem a mesma proporção e resolução da base (1080x1350 ou 1080x1920). Nunca corte, estique ou reenquadre.
 2. **LAYOUT:** cada elemento fica na mesma posição e no mesmo tamanho: brasão, escudos, textos, números, faixas, cabeçalho e rodapé.
-3. **BRASÃO DA COPA:** idêntico a `copa-jumentus-logo.png`, com escudo azul-marinho, contorno dourado, "COPA JUMENTUS" em branco e monograma "J" com cabeça de jumento em dourado. Não redesenhe, não recolora, não troque o dourado por amarelo, não aplique sombra, contorno extra ou 3D. Se a base usa a versão com brilho, mantenha o brilho como está e não crie brilho novo no brasão.
+3. **BRASÃO DA COPA:** idêntico a `copa-jumentus-logo.png`, com escudo azul-marinho, contorno dourado, "COPA JUMENTUS" em branco e monograma "J" com cabeça de jumento em dourado. Não redesenhe, não recolora, não troque o dourado por amarelo, não aplique sombra, contorno extra ou 3D. Não existe versão oficial com brilho ou borda luminosa: use sempre o brasão plano.
 4. **ESCUDOS DOS TIMES:** idênticos aos arquivos de `escudos/`. Nunca crie, simplifique, recolora ou "melhore" escudos.
 5. **TEXTOS:** mesma grafia, acentos, caixa alta, números e quebras de linha. Não traduza, não corrija, não acrescente e não remova.
 6. **DIAGONAIS:** só a 45°, subindo da esquerda inferior para a direita superior, nas cores e espessuras da base.
@@ -188,7 +187,7 @@ Tamanhos de referência no feed 1080x1350:
 
 **Teaser e anúncio (EVENTO)**
 - Fundo: céu Vice City com sol no horizonte e palmeiras nas laterais, ou noite #1E0838.
-- Brasão com brilho como selo herói, centralizado, entre y 250 e 750.
+- Brasão oficial como selo herói, centralizado, entre y 250 e 750.
 - Título em Anton gigante abaixo, em off-white ou com o único neon da peça.
 - Selo "EDIÇÃO MLS · JAN 2027" em Barlow Condensed, no canto oposto ao da assinatura.
 
@@ -234,7 +233,7 @@ Tamanhos de referência no feed 1080x1350:
 - "MVP DA PARTIDA" em Anton 100 px (y 1060 a 1170), nome em Anton 110 px, dado do jogo em Barlow Condensed 44 px.
 
 **Prêmios individuais (EVENTO)**
-- Noite #1E0838 com palmeiras nas laterais e brasão com brilho.
+- Noite #1E0838 com palmeiras nas laterais e o brasão oficial.
 - Título do prêmio em Anton 100 px com degradê dourado.
 - Foto recortada à direita, atrás de um corte a 45° com filete dourado de 12 px.
 - Faixa de 120 px na cor do time.
@@ -268,11 +267,11 @@ Tamanhos de referência no feed 1080x1350:
 - **Fotos de jogadores:** recorte limpo sem halo, luz de contorno âmbar (EVENTO) ou neutra (JOGO), pele natural, sem suavização plástica.
 
 ### 8.3 Brilho e neon (racionado)
-- **No máximo UM elemento com brilho neon por peça:** o título, o número de destaque ou o brasão na versão oficial com brilho. Todo o resto fica chapado.
+- **No máximo UM elemento com brilho neon por peça:** o título ou o número de destaque. O brasão nunca brilha. Todo o resto fica chapado.
 - **Como fazer o neon:** miolo do texto ou traço quase branco (#FFF4E0 ou #FFE08A); halo interno de 6 a 10 px na cor do neon (#FFB458 quente ou #FF5FA2 frio) a 70%; halo externo de 30 a 60 px a 25%, sem vazar sobre outros textos.
 - **Bloom geral:** leve, só nas áreas mais claras (sol e horizonte), no máximo 15%.
 - **Reflexo âmbar:** as faixas diagonais e o filete dourado podem receber um reflexo âmbar suave do horizonte.
-- **Proibido:** lens flare, raios de luz, estrelas de brilho, fumaça, faíscas, partículas, confete, glitter, cromado espelhado, brilho em mais de um elemento, brilho no brasão fora do arquivo oficial.
+- **Proibido:** lens flare, raios de luz, estrelas de brilho, fumaça, faíscas, partículas, confete, glitter, cromado espelhado, brilho em mais de um elemento, qualquer brilho, halo ou borda luminosa no brasão.
 
 ---
 

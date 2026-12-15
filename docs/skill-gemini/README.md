@@ -7,7 +7,6 @@ copa-jumentus-design/
 ├── SKILL.md                       instruções do agente
 ├── manual-de-marca.md             regras de marca
 ├── copa-jumentus-logo.png         brasão oficial
-├── copa-jumentus-logo-brilho.png  brasão com brilho (fundos escuros)
 └── escudos/                       8 escudos em PNG transparente
 ```
 
