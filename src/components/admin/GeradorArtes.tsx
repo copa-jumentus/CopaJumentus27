@@ -674,12 +674,14 @@ export function GeradorArtes({ c, assinatura, regulamento }: { c: Campeonato; as
                           .map((j) => (
                             <option key={j.id} value={j.id}>
                               {nomeDoJogador(j)} · {siglaDe(j.equipeId)}
+                              {j.foto ? ' · com foto' : ''}
                             </option>
                           ))}
                       </select>
                     </label>
                   ))}
                 </div>
+                <p className="mt-2 text-xs text-text-3">Quem tem foto em Admin › Equipes aparece com a foto; quem não tem, com o escudo do time.</p>
               </Passo>
               <Passo n={p()} titulo="Texto do topo">
                 <input className="campo w-full" value={subtitulo} onChange={(e) => setSubtitulo(e.target.value)} maxLength={40} aria-label="Texto do topo" />

@@ -62,6 +62,11 @@ export interface JogadorCampeonato {
   numeroTexto?: string;
   /** Pagamento da inscrição, controlado pelos admins. */
   pago: boolean;
+  /**
+   * Versão da foto do jogador (horário do envio, em ms), quando houver foto. Só leitura:
+   * a foto fica na tabela jogador_foto e é servida em /jogadores/<id>/foto?v=<versão>.
+   */
+  foto?: string;
 }
 
 export type TipoFase = 'grupos' | 'mata-mata';

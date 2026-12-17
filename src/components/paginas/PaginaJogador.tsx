@@ -8,6 +8,7 @@ import { Cartao, Escudo, IconeLuva, SeloCapitao, Vazio } from '@/components/camp
 import { comAlfa, fundoVisivel, textoSobre, tokensDaEquipe } from '@/lib/campeonato/cores';
 import { indices, suspensoes } from '@/lib/campeonato/consultas';
 import { caminhoDaEquipe } from '@/lib/domain/campeonato/equipe';
+import { urlDaFoto } from '@/lib/domain/campeonato/foto';
 import { resumoDoJogador, type LanceDoJogador } from '@/lib/domain/campeonato/jogador';
 import { nomeDoJogador, numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
@@ -38,6 +39,18 @@ function Lance({ l }: { l: LanceDoJogador }) {
   );
 }
 
+/** Diagonal da faixa antiga: o lado esquerdo da foto sobe da esquerda para a direita. */
+const CORTE_FOTO = 'polygon(34% 0, 100% 0, 100% 100%, 0 100%)';
+
+function Silhueta() {
+  return (
+    <svg viewBox="0 0 120 160" className="absolute bottom-0 left-[24%] h-[80%] w-auto opacity-40" fill="#F4F2EC" aria-hidden="true">
+      <circle cx="60" cy="48" r="28" />
+      <path d="M6 160c2-38 24-62 54-62s52 24 54 62z" />
+    </svg>
+  );
+}
+
 function Indicador({ valor, rotulo, destaque, className = '' }: { valor: string | number; rotulo: string; destaque?: boolean; className?: string }) {
   return (
     <div className={`hud-card px-3 py-3 text-center ${className}`}>
@@ -59,6 +72,7 @@ export function PaginaJogador({ c, base, id }: { c: Campeonato; base: string; id
   const capitao = e?.capitaoId === j.id;
   const numero = numeroNaCamisa(j);
   const nome = nomeDoJogador(j);
+  const foto = urlDaFoto(j);
 
   const tokens = e ? tokensDaEquipe(e) : {};
   const fundoNumero = e ? fundoVisivel([e.corSecundaria, e.corPrimaria]) : undefined;
@@ -87,12 +101,28 @@ export function PaginaJogador({ c, base, id }: { c: Campeonato; base: string; id
             e
               ? {
                   color: e.corTexto,
-                  backgroundImage: `linear-gradient(135deg, ${e.corPrimaria} 0 78%, ${e.corSecundaria} 78% 88%, ${e.corPrimaria} 88% 90.5%, #D4A12A 90.5% 93%, ${e.corPrimaria} 93%)`,
+                  background: e.corPrimaria,
                 }
               : { background: 'var(--surface2)' }
           }
         >
-          <div className="relative flex items-center gap-4 px-5 py-6 sm:gap-6 sm:px-8 sm:py-8">
+          {/* Foto do jogador no lugar da antiga faixa diagonal (pedido do operador em 17/12/2026).
+              Sem foto, fica o espaço com uma silhueta; a foto é enviada em Admin › Equipes. */}
+          <div aria-hidden={!foto} className="absolute inset-y-0 right-0 w-[6.5rem] sm:w-[14rem]">
+            <div className="absolute inset-0" style={{ background: '#D4A12A', clipPath: CORTE_FOTO }} />
+            <div
+              className="absolute inset-y-0 left-[5px] right-0 overflow-hidden sm:left-[7px]"
+              style={{ clipPath: CORTE_FOTO, background: `linear-gradient(rgba(6,18,42,0.32), rgba(6,18,42,0.32)), ${e?.corPrimaria ?? 'var(--surface2)'}` }}
+            >
+              {foto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={foto} alt={`Foto de ${nome}`} className="h-full w-full object-cover object-[50%_22%]" />
+              ) : (
+                <Silhueta />
+              )}
+            </div>
+          </div>
+          <div className="relative flex items-center gap-4 py-6 pl-5 pr-[7.25rem] sm:gap-6 sm:py-8 sm:pl-8 sm:pr-[15.5rem]">
             <span
               className="numero corte-direita inline-flex h-20 min-w-[5.5rem] shrink-0 items-center justify-center px-3 pr-4 text-6xl sm:h-24 sm:text-7xl"
               style={{ background: fundoNumero ?? 'var(--surface3)', color: fundoNumero ? textoSobre(fundoNumero) : 'var(--text1)' }}
@@ -105,7 +135,7 @@ export function PaginaJogador({ c, base, id }: { c: Campeonato; base: string; id
                 {e && <Escudo equipe={e} tamanho={22} />}
                 {e?.nome ?? 'Sem equipe'}
               </p>
-              <h1 className="titulo-hero t-xl break-words text-4xl leading-[1.02] sm:text-6xl" style={{ color: e?.corTexto }}>
+              <h1 className="titulo-hero t-xl break-words text-[2rem] leading-[1.02] min-[440px]:text-4xl sm:text-6xl" style={{ color: e?.corTexto }}>
                 {nome}
               </h1>
               <p className="mt-2 flex flex-wrap items-center gap-2">

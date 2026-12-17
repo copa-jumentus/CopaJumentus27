@@ -3,7 +3,9 @@
 // Todas as alterações do campeonato. Só admins: cada ação passa por exigirAdmin(),
 // que confere a sessão no banco e recusa enquanto houver troca de senha pendente.
 
-import { lerNumeroDaCamisa } from '@/lib/domain/campeonato/nomes';
+import { lerNumeroDaCamisa, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
+import { lerFotoEnviada } from '@/lib/domain/campeonato/foto';
+import { apagarFotoDoJogador, gravarFotoDoJogador } from '@/lib/repo/fotos-repo';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { exigirAdmin } from '@/lib/auth/servidor';
@@ -38,6 +40,7 @@ import {
   ErroCampeonato,
   aplicarModeloOficial,
   atualizarCampeonato,
+  carregarCampeonato,
   criarCampeonato,
   duplicarCampeonato,
   listarCampeonatos,
@@ -530,6 +533,32 @@ export async function removerJogador(f: FormData): Promise<void> {
     if (usado) throw new ErroRegra('Esse jogador já aparece em súmulas; transfira em vez de remover.');
     c.jogadores = c.jogadores.filter((j) => j.id !== id);
     for (const e of c.equipes) if (e.capitaoId === id) e.capitaoId = undefined;
+  });
+  // Só chega aqui se a remoção deu certo (erro volta com redirect).
+  await apagarFotoDoJogador(texto(f, 'jogadorId'));
+}
+
+/** Foto do jogador, já reduzida no navegador (campo "foto" com a data URL). Fica fora do documento do campeonato. */
+export async function enviarFotoJogador(f: FormData): Promise<void> {
+  await executar(f, async () => {
+    const jogadorId = texto(f, 'jogadorId');
+    const c = await carregarCampeonato(await idDoCampeonatoDoAdmin());
+    const j = c.jogadores.find((x) => x.id === jogadorId);
+    if (!j) throw new ErroRegra('Jogador não encontrado.');
+    let dados = '';
+    noDominio(() => {
+      const lida = lerFotoEnviada(texto(f, 'foto'));
+      dados = `data:${lida.mime};base64,${lida.base64}`;
+    });
+    await gravarFotoDoJogador(jogadorId, dados);
+    return `Foto de ${nomeDoJogador(j)} salva.`;
+  });
+}
+
+export async function removerFotoJogador(f: FormData): Promise<void> {
+  await executar(f, async () => {
+    await apagarFotoDoJogador(texto(f, 'jogadorId'));
+    return 'Foto removida.';
   });
 }
 

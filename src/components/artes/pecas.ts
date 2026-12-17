@@ -1088,13 +1088,31 @@ async function pecaSelecao(ctx: Ctx, F: Fontes, jogadores: JogadorSelecaoArte[],
     const [x, y] = POSICOES_SELECAO[i];
     const w = 250;
     const ch = 58;
-    // halo na cor do time atrás do escudo
-    const halo = ctx.createRadialGradient(x, y - 40, 10, x, y - 40, 90);
+    // halo na cor do time atrás da foto (ou do escudo)
+    const halo = ctx.createRadialGradient(x, y - 50, 10, x, y - 50, 100);
     halo.addColorStop(0, comAlfa(jg.equipe.corPrimaria, 0.55));
     halo.addColorStop(1, comAlfa(jg.equipe.corPrimaria, 0));
     ctx.fillStyle = halo;
-    ctx.fillRect(x - 100, y - 130, 200, 180);
-    await escudo(ctx, jg.equipe.escudo, x - 50, y - 92, 100, true);
+    ctx.fillRect(x - 110, y - 150, 220, 200);
+    const img = jg.foto ? await carregarImagem(jg.foto) : null;
+    if (img) {
+      // Foto do jogador (Admin › Equipes, pedido de 17/12/2026): cartão em pé com o escudo no canto.
+      const [fw, fh] = [114, 148];
+      const [fx, fy] = [x - fw / 2, y + 8 - fh];
+      ctx.save();
+      caminhoCorte(ctx, fx - 4, fy - 4, fw + 8, fh + 8, 18);
+      ctx.fillStyle = jg.equipe.corPrimaria;
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      caminhoCorte(ctx, fx, fy, fw, fh, 15);
+      ctx.clip();
+      imagemCobrindo(ctx, img, fx, fy, fw, fh);
+      ctx.restore();
+      await escudo(ctx, jg.equipe.escudo, fx + fw - 26, fy + fh - 40, 48, true);
+    } else {
+      await escudo(ctx, jg.equipe.escudo, x - 50, y - 92, 100, true);
+    }
     modulo(ctx, x - w / 2, y + 16, w, ch, { corte: 14 });
     retangulo(ctx, x - w / 2, y + 16, 6, ch - 4, jg.equipe.corPrimaria);
     escrever(ctx, jg.nome.toUpperCase(), x + 3, y + 16 + ch / 2 - 18, `34px ${F.titulo}`, COR.texto, { alinhar: 'center', max: w - 28 });

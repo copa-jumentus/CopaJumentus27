@@ -1,3 +1,5 @@
+import { CampoFotoJogador } from '@/components/admin/CampoFotoJogador';
+import { urlDaFoto } from '@/lib/domain/campeonato/foto';
 import { numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import { Aviso, Escudo, Secao } from '@/components/campeonato/ui';
 import { suspensoes } from '@/lib/campeonato/consultas';
@@ -7,8 +9,8 @@ import { adicionarJogador, editarEquipe, editarJogador, removerJogador } from '.
 export const dynamic = 'force-dynamic';
 const VOLTA = '/admin/equipes';
 
-export default async function EquipesAdmin({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
-  const { erro } = await searchParams;
+export default async function EquipesAdmin({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
+  const { erro, ok } = await searchParams;
   const c = await campeonatoDoAdmin();
   const situacao = suspensoes(c);
 
@@ -16,9 +18,10 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <h1 className="titulo-hero t-xl text-4xl">Equipes e elencos</h1>
       <p className="text-sm text-text-2">
-        Os elencos chegam do sorteio. Aqui você ajusta nome, nome na camisa, número, posição, capitão e transfere jogadores entre equipes.
+        Os elencos chegam do sorteio. Aqui você ajusta nome, nome na camisa, número, posição, capitão e foto, e transfere jogadores entre equipes. A foto aparece na página do jogador e na arte da Seleção da Copa; use foto em pé, com o rosto no alto.
       </p>
       <Aviso texto={erro} />
+      <Aviso texto={ok} tipo="ok" />
 
       {c.equipes.map((e) => {
         const elenco = c.jogadores.filter((j) => j.equipeId === e.id);
@@ -87,6 +90,7 @@ export default async function EquipesAdmin({ searchParams }: { searchParams: Pro
                       Remover
                     </button>
                   </form>
+                  <CampoFotoJogador jogadorId={j.id} nome={j.nome} url={urlDaFoto(j)} volta={VOLTA} />
                 </li>
               ))}
             </ul>

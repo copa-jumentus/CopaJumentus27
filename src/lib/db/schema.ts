@@ -138,6 +138,18 @@ export const jogador = pgTable(
   (t) => [index('jogador_equipe').on(t.equipeId)],
 );
 
+/**
+ * Foto do jogador (pedido do operador em 17/12/2026), enviada em Admin › Equipes.
+ * Tabela à parte e sem chave estrangeira: a gravação do campeonato apaga e recria
+ * as linhas de `jogador` (com os mesmos ids), e a foto precisa sobreviver a isso.
+ * `dados` é a imagem já reduzida no navegador, como data URL JPEG.
+ */
+export const jogadorFoto = pgTable('jogador_foto', {
+  jogadorId: text('jogador_id').primaryKey(),
+  dados: text('dados').notNull(),
+  atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const fase = pgTable(
   'fase',
   {

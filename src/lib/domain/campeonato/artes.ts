@@ -3,6 +3,7 @@
 // stories (1080×1920). Aqui só os dados de cada arte, prontos para desenhar;
 // o desenho fica em components/admin/GeradorArtes.tsx. Puro e testado.
 
+import { urlDaFoto } from './foto';
 import { fundoVisivel } from '@/lib/campeonato/cores';
 import { ehGoleiro } from '@/lib/domain/tipos';
 import { descreverOrigem, podio } from './chaveamento';
@@ -510,10 +511,12 @@ export interface JogadorSelecaoArte {
   nome: string;
   equipe: EquipeArte;
   goleiro: boolean;
+  /** Foto enviada em Admin › Equipes (endereço do próprio site); sem foto, a arte usa o escudo. */
+  foto?: string;
 }
 
 export function jogadorSelecaoArte(c: Campeonato, jogadorId: string): JogadorSelecaoArte | null {
   const j = c.jogadores.find((x) => x.id === jogadorId);
   const e = c.equipes.find((x) => x.id === j?.equipeId);
-  return j && e ? { nome: nomeDoJogador(j), equipe: equipeArte(e), goleiro: ehGoleiro(j.posicao) } : null;
+  return j && e ? { nome: nomeDoJogador(j), equipe: equipeArte(e), goleiro: ehGoleiro(j.posicao), ...(urlDaFoto(j) ? { foto: urlDaFoto(j) } : {}) } : null;
 }

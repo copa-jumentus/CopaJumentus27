@@ -117,10 +117,16 @@ async function ler(db: Leitor, id: number): Promise<Campeonato | null> {
   ]);
   const idsGrupos = grupos.map((g) => g.id);
   const idsPartidas = partidas.map((p) => p.id);
-  const [membros, eventos] = await Promise.all([
+  const idsJogadores = jogadores.map((j) => j.id);
+  const [membros, eventos, fotos] = await Promise.all([
     idsGrupos.length ? db.select().from(t.grupoEquipe).where(inArray(t.grupoEquipe.grupoId, idsGrupos)).orderBy(asc(t.grupoEquipe.ordem)) : [],
     idsPartidas.length ? db.select().from(t.evento).where(inArray(t.evento.partidaId, idsPartidas)).orderBy(asc(t.evento.ordem)) : [],
+    // Só a versão; a imagem é servida à parte (src/app/jogadores/[id]/foto).
+    idsJogadores.length
+      ? db.select({ jogadorId: t.jogadorFoto.jogadorId, atualizadoEm: t.jogadorFoto.atualizadoEm }).from(t.jogadorFoto).where(inArray(t.jogadorFoto.jogadorId, idsJogadores))
+      : [],
   ]);
+  const versaoDaFoto = new Map(fotos.map((f) => [f.jogadorId, String(f.atualizadoEm.getTime())]));
 
   const eventosDa = new Map<string, EventoPartida[]>();
   for (const e of eventos) {
@@ -182,6 +188,7 @@ async function ler(db: Leitor, id: number): Promise<Campeonato | null> {
       nomeCamisa: indef(j.nomeCamisa),
       numeroTexto: indef(j.numeroTexto),
       pago: j.pago,
+      ...(versaoDaFoto.has(j.id) ? { foto: versaoDaFoto.get(j.id) } : {}),
     })),
     fases: fases.map((f) => ({
       id: f.id,
