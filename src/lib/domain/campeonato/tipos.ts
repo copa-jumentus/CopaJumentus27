@@ -85,6 +85,21 @@ export interface Fase {
    * cada item é a ordem final de um grupo de equipes totalmente empatadas.
    */
   desempates?: string[][];
+  /**
+   * Conferência da classificação final (decisão do operador em 17/12/2026): um admin
+   * confere a ordem do grupo encerrado e só então as vagas por posição (mata-mata)
+   * são liberadas. Se a classificação mudar depois, a conferência deixa de valer.
+   */
+  conferencia?: ConferenciaFase;
+}
+
+export interface ConferenciaFase {
+  /** Ids das equipes na ordem conferida (1º, 2º, ...). */
+  ordem: string[];
+  /** Instante ISO da conferência. */
+  em: string;
+  /** Nome de quem conferiu. */
+  por?: string;
 }
 
 export interface Grupo {
@@ -185,6 +200,9 @@ export interface Campeonato {
   inicio?: string;
   fim?: string;
   local?: string;
+  /** Endereço do local e link do mapa ("Como chegar"). */
+  endereco?: string;
+  linkMapa?: string;
   pontuacao: Pontuacao;
   criterios: Criterio[];
   /** Valor da inscrição por jogador, em reais. */

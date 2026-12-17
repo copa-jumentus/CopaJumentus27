@@ -1,0 +1,1 @@
+ALTER TABLE "fase" ADD COLUMN "conferencia" jsonb;

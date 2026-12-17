@@ -2,15 +2,23 @@ import Link from 'next/link';
 import { Cabecalho, Secao } from '@/components/campeonato/ui';
 import type { CampeonatoPublico } from '@/lib/campeonato/selecao';
 import { montarRegulamento } from '@/lib/domain/campeonato/regulamento';
+import { ComoChegar } from '@/components/campeonato/ComoChegar';
+import { comoChegar } from '@/lib/domain/campeonato/local';
 
 /** Regulamento da edição, gerado da configuração do campeonato (regulamento.ts). */
 export function PaginaRegulamento({ c, base }: CampeonatoPublico) {
   const secoes = montarRegulamento(c);
+  const local = c.status !== 'encerrado' ? comoChegar(c) : null;
   const ancora = (titulo: string) => titulo.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-6">
       <Cabecalho titulo="Regulamento" legenda={`${c.nome}${c.edicao && !c.nome.includes(c.edicao) ? ` ${c.edicao}` : ''}`} />
       <nav aria-label="Seções do regulamento" className="mb-5 flex flex-wrap gap-2">
+        {local && (
+          <a href="#como-chegar" className="btn-mini">
+            Como chegar
+          </a>
+        )}
         {secoes.map((s) => (
           <a key={s.titulo} href={`#${ancora(s.titulo)}`} className="btn-mini">
             {s.titulo}
@@ -18,6 +26,7 @@ export function PaginaRegulamento({ c, base }: CampeonatoPublico) {
         ))}
       </nav>
       <div className="space-y-5">
+        {local && <ComoChegar dados={local} />}
         {secoes.map((s) => (
           <Secao key={s.titulo} titulo={s.titulo} id={ancora(s.titulo)}>
             <ul className="space-y-2.5">

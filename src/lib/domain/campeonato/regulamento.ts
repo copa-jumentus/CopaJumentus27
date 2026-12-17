@@ -78,7 +78,13 @@ export function montarRegulamento(c: Campeonato): SecaoRegulamento[] {
 
   secoes.push({
     titulo: 'Mata-mata',
-    itens: ['Jogo único, sem vantagem de empate.', 'Empate no tempo normal é decidido nos pênaltis.'],
+    itens: [
+      'Jogo único, sem vantagem de empate.',
+      'Empate no tempo normal é decidido nos pênaltis.',
+      ...(c.partidas.some((p) => p.origemMandante?.tipo === 'posicao' || p.origemVisitante?.tipo === 'posicao')
+        ? ['As vagas do mata-mata só são liberadas depois que a organização confere a classificação final com as súmulas.']
+        : []),
+    ],
   });
 
   secoes.push({

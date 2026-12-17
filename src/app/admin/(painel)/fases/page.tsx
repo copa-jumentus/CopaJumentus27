@@ -3,7 +3,11 @@ import { ZONA } from '@/components/campeonato/TabelaClassificacao';
 import { grupoEncerrado, indices } from '@/lib/campeonato/consultas';
 import { campeonatoDoAdmin } from '@/lib/campeonato/selecao';
 import { calcularClassificacao, empatesPendentes } from '@/lib/domain/campeonato/classificacao';
+import { estadoDaConferencia, faseDefineVagas } from '@/lib/domain/campeonato/chaveamento';
+import type { Campeonato, Fase } from '@/lib/domain/campeonato/tipos';
 import {
+  conferirFaseAcao,
+  desfazerConferenciaAcao,
   criarFase,
   decidirDesempate,
   definirGruposManual,
@@ -19,6 +23,71 @@ const VOLTA = '/admin/fases';
 
 function Volta() {
   return <input type="hidden" name="volta" value={VOLTA} />;
+}
+
+const quando = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+/** Conferência da classificação final antes de liberar o mata-mata (17/12/2026). */
+function Conferencia({ c, fase }: { c: Campeonato; fase: Fase }) {
+  const { equipe } = indices(c);
+  const e = estadoDaConferencia(c, fase.id);
+  const zonaDe = (pos: number) => fase.zonas?.find((z) => pos >= z.de && pos <= z.ate)?.zona;
+  const cor = e.estado === 'pendente' || e.estado === 'mudou' ? { background: 'var(--warning-bg)', color: 'var(--warning-text)' } : undefined;
+  return (
+    <div className="mb-4 rounded-component border border-hud p-3" style={cor} data-testid="conferencia">
+      <p className="hud-label mb-1 text-[11px]">Conferência antes do mata-mata</p>
+      {e.estado === 'aguardando' && (
+        <p className="text-sm text-text-2">
+          As vagas do mata-mata abrem depois que todos os jogos desta fase terminarem, os empates forem decididos e um admin conferir a classificação final aqui.
+        </p>
+      )}
+      {e.estado !== 'aguardando' && (
+        <>
+          <p className="mb-2 text-sm font-semibold">
+            {e.estado === 'pendente' && 'Grupo encerrado. Confira a classificação final com a súmula em papel antes de liberar o mata-mata.'}
+            {e.estado === 'conferida' && `Conferida${e.conferencia.por ? ` por ${e.conferencia.por}` : ''} em ${quando(e.conferencia.em)}. As vagas do mata-mata estão liberadas.`}
+            {e.estado === 'mudou' && 'Um resultado mudou depois da conferência e a classificação ficou diferente. As vagas voltaram a ficar em aberto: confira de novo.'}
+          </p>
+          <ol className="mb-3 grid gap-1 text-sm sm:grid-cols-2">
+            {e.ordem.map((id, i) => {
+              const z = zonaDe(i + 1);
+              const mudouAqui = e.estado === 'mudou' && e.conferencia.ordem[i] !== id;
+              return (
+                <li key={id} className="flex items-center gap-2 rounded-component bg-[var(--surface1)] px-2 py-1" style={{ boxShadow: z ? `inset 4px 0 0 ${ZONA[z].cor}` : undefined }}>
+                  <span className="numero w-6 text-right">{i + 1}º</span>
+                  <Escudo equipe={equipe.get(id)} tamanho={20} />
+                  <span className="min-w-0 flex-1 truncate">{equipe.get(id)?.nome ?? id}</span>
+                  {z && <span className="hud-label text-[10px] text-text-3">{ZONA[z].rotulo}</span>}
+                  {mudouAqui && <span className="hud-label text-[10px]">mudou</span>}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            {e.estado !== 'conferida' && (
+              <form action={conferirFaseAcao}>
+                <Volta />
+                <input type="hidden" name="faseId" value={fase.id} />
+                <button type="submit" className="btn-cta">
+                  <span>Confirmar classificação e liberar o mata-mata</span>
+                </button>
+              </form>
+            )}
+            {e.estado !== 'pendente' && (
+              <form action={desfazerConferenciaAcao}>
+                <Volta />
+                <input type="hidden" name="faseId" value={fase.id} />
+                <button type="submit" className="btn-mini" data-perigo>
+                  Desfazer conferência
+                </button>
+              </form>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
 }
 
 export default async function Fases({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
@@ -62,6 +131,7 @@ export default async function Fases({ searchParams }: { searchParams: Promise<{ 
                 ))}
               </p>
             )}
+            {faseDefineVagas(c, fase.id) && <Conferencia c={c} fase={fase} />}
             {pendentes.map(({ grupo, ids }) => (
               <form key={ids.join()} action={decidirDesempate} className="mb-4 rounded-component p-3" style={{ background: 'var(--warning-bg)', color: 'var(--warning-text)' }}>
                 <Volta />

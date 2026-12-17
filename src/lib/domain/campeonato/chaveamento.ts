@@ -1,11 +1,12 @@
 // Participantes das partidas com origem (modelo oficial, CLAUDE.md §8.6).
 // Tudo calculado das partidas, sem gravar (como as suspensões):
 // - tabela: equipe com aquele número T1–T8 (sorteado no admin);
-// - posição: só com todos os jogos da fase encerrados e a posição sem empate pendente;
+// - posição: só com todos os jogos da fase encerrados, sem empate pendente e com a
+//   classificação conferida por um admin (Fase.conferencia, 17/12/2026);
 // - vencedor/perdedor: só com o jogo de origem encerrado; empate decide nos pênaltis.
 
 import { calcularClassificacao, perdedor, vencedor } from './classificacao';
-import type { Campeonato, Origem, Partida } from './tipos';
+import type { Campeonato, ConferenciaFase, Origem, Partida } from './tipos';
 
 export interface Participantes {
   mandanteId?: string;
@@ -53,16 +54,8 @@ export function resolverChaveamento(c: Campeonato): Map<string, Participantes> {
     if (classificacoes.has(faseId)) return classificacoes.get(faseId)!;
     classificacoes.set(faseId, null); // evita ciclo
     const fase = c.fases.find((f) => f.id === faseId);
-    const jogos = c.partidas.filter((p) => p.faseId === faseId).map(efetiva);
-    let mapa: Map<number, string> | null = null;
-    if (fase && jogos.length > 0 && jogos.every((p) => p.status === 'encerrada' && p.mandanteId && p.visitanteId)) {
-      const grupos = c.grupos.filter((g) => g.faseId === faseId);
-      // Posição numa fase só faz sentido com um grupo (Grupo Único do modelo).
-      if (grupos.length === 1) {
-        const tabela = calcularClassificacao(grupos[0].equipeIds, jogos, c.pontuacao, c.criterios, { desempates: fase.desempates });
-        mapa = new Map(tabela.filter((l) => !l.empatada).map((l) => [l.posicao, l.equipeId]));
-      }
-    }
+    const ordem = fase ? ordemFinal(c, faseId, efetiva) : null;
+    const mapa = ordem && mesmaOrdem(ordem, fase?.conferencia) ? new Map(ordem.map((id, i) => [i + 1, id])) : null;
     classificacoes.set(faseId, mapa);
     return mapa;
   };
@@ -100,6 +93,64 @@ export function resolverChaveamento(c: Campeonato): Map<string, Participantes> {
 
   for (const p of c.partidas) if (temOrigem(p)) resolver(p);
   return resultado;
+}
+
+function mesmaOrdem(ordem: readonly string[], conferencia: ConferenciaFase | undefined): boolean {
+  return !!conferencia && conferencia.ordem.length === ordem.length && conferencia.ordem.every((id, i) => id === ordem[i]);
+}
+
+/**
+ * Ordem final de uma fase de grupo único: todos os jogos encerrados, com os dois
+ * participantes, e nenhuma posição empatada. Senão, null.
+ */
+function ordemFinal(c: Campeonato, faseId: string, efetiva: (p: Partida) => Partida = (p) => p): string[] | null {
+  const fase = c.fases.find((f) => f.id === faseId);
+  const jogos = c.partidas.filter((p) => p.faseId === faseId).map(efetiva);
+  if (!fase || jogos.length === 0 || !jogos.every((p) => p.status === 'encerrada' && p.mandanteId && p.visitanteId)) return null;
+  const grupos = c.grupos.filter((g) => g.faseId === faseId);
+  // Posição numa fase só faz sentido com um grupo (Grupo Único do modelo).
+  if (grupos.length !== 1) return null;
+  const tabela = calcularClassificacao(grupos[0].equipeIds, jogos, c.pontuacao, c.criterios, { desempates: fase.desempates });
+  return tabela.some((l) => l.empatada) ? null : tabela.map((l) => l.equipeId);
+}
+
+/** A fase tem partidas que dependem da posição final dela (vagas do mata-mata). */
+export function faseDefineVagas(c: Pick<Campeonato, 'partidas'>, faseId: string): boolean {
+  const usa = (o: Origem | undefined) => o?.tipo === 'posicao' && o.faseId === faseId;
+  return c.partidas.some((p) => usa(p.origemMandante) || usa(p.origemVisitante));
+}
+
+export type EstadoConferencia =
+  /** Ainda há jogo da fase sem encerrar, ou empate total sem decisão. */
+  | { estado: 'aguardando' }
+  /** Grupo encerrado; falta um admin conferir. */
+  | { estado: 'pendente'; ordem: string[] }
+  | { estado: 'conferida'; ordem: string[]; conferencia: ConferenciaFase }
+  /** Conferida, mas um resultado mudou depois e a ordem é outra. */
+  | { estado: 'mudou'; ordem: string[]; conferencia: ConferenciaFase };
+
+export function estadoDaConferencia(c: Campeonato, faseId: string): EstadoConferencia {
+  const conferencia = c.fases.find((f) => f.id === faseId)?.conferencia;
+  // Os participantes das partidas já vêm aplicados no documento carregado.
+  const ordem = ordemFinal(c, faseId);
+  if (!ordem) return { estado: 'aguardando' };
+  if (!conferencia) return { estado: 'pendente', ordem };
+  return mesmaOrdem(ordem, conferencia) ? { estado: 'conferida', ordem, conferencia } : { estado: 'mudou', ordem, conferencia };
+}
+
+/** Confere a classificação final da fase e libera as vagas por posição. */
+export function conferirFase(c: Campeonato, faseId: string, por: string | undefined, agora: Date): void {
+  const fase = c.fases.find((f) => f.id === faseId);
+  if (!fase) throw new Error('Fase não encontrada.');
+  const ordem = ordemFinal(c, faseId);
+  if (!ordem) throw new Error('A classificação ainda não fechou: encerre todos os jogos do grupo e decida os empates pendentes.');
+  fase.conferencia = { ordem, em: agora.toISOString(), ...(por ? { por } : {}) };
+}
+
+/** Desfaz a conferência; as vagas por posição voltam a ficar em aberto (a trava impede se o mata-mata já começou). */
+export function desfazerConferencia(c: Campeonato, faseId: string): void {
+  const fase = c.fases.find((f) => f.id === faseId);
+  if (fase) delete fase.conferencia;
 }
 
 /** Grava no documento (em memória) os participantes calculados das partidas com origem. */
@@ -153,7 +204,9 @@ export function problemaDeConsistencia(c: Campeonato): string | null {
   const mata = new Set(c.fases.filter((f) => f.tipo === 'mata-mata').map((f) => f.id));
   for (const p of c.partidas) {
     if (p.status !== 'agendada' && (!p.mandanteId || !p.visitanteId)) {
-      return `O ${nomeDaPartida(p)} ainda não tem os dois participantes definidos; não pode começar.`;
+      return `O ${nomeDaPartida(p)} ainda não tem os dois participantes definidos; não pode começar.${
+        p.origemMandante?.tipo === 'posicao' || p.origemVisitante?.tipo === 'posicao' ? ' Confira a classificação em Fases e grupos para liberar as vagas.' : ''
+      }`;
     }
     if (p.status === 'encerrada' && mata.has(p.faseId) && p.golsMandante === p.golsVisitante) {
       const pm = p.penaltisMandante;

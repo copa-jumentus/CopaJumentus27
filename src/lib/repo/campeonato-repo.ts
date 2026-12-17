@@ -151,6 +151,8 @@ async function ler(db: Leitor, id: number): Promise<Campeonato | null> {
     inicio: indef(cfg.inicio),
     fim: indef(cfg.fim),
     local: indef(cfg.local),
+    endereco: indef(cfg.endereco),
+    linkMapa: indef(cfg.linkMapa),
     pontuacao: { vitoria: cfg.pontosVitoria, empate: cfg.pontosEmpate, derrota: cfg.pontosDerrota },
     criterios: criteriosCompletos(cfg.criterios),
     valorInscricao: Number(cfg.valorInscricao),
@@ -187,6 +189,7 @@ async function ler(db: Leitor, id: number): Promise<Campeonato | null> {
       tipo: f.tipo,
       ...(f.zonas ? { zonas: f.zonas } : {}),
       ...(f.desempates?.length ? { desempates: f.desempates } : {}),
+      ...(f.conferencia ? { conferencia: f.conferencia } : {}),
     })),
     grupos: grupos.map((g) => ({
       id: g.id,
@@ -237,6 +240,8 @@ function configuracao(c: Campeonato) {
     inicio: ou(c.inicio),
     fim: ou(c.fim),
     local: ou(c.local),
+    endereco: ou(c.endereco),
+    linkMapa: ou(c.linkMapa),
     pontosVitoria: c.pontuacao.vitoria,
     pontosEmpate: c.pontuacao.empate,
     pontosDerrota: c.pontuacao.derrota,
@@ -309,6 +314,7 @@ async function gravar(tx: Tx, id: number, c: Campeonato): Promise<void> {
         ordem: i,
         zonas: ou(f.zonas),
         desempates: f.desempates?.length ? f.desempates : null,
+        conferencia: f.conferencia ?? null,
       })),
     );
   }
@@ -571,7 +577,7 @@ export async function duplicarCampeonato(
       numeroTabela: undefined,
     })),
     jogadores,
-    fases: o.fases.map((f) => ({ ...f, id: novo(f.id), zonas: f.zonas?.map((z) => ({ ...z })), desempates: undefined })),
+    fases: o.fases.map((f) => ({ ...f, id: novo(f.id), zonas: f.zonas?.map((z) => ({ ...z })), desempates: undefined, conferencia: undefined })),
     grupos: o.grupos.map((g) => ({ ...g, id: novo(g.id), faseId: novo(g.faseId), equipeIds: g.equipeIds.map(novo) })),
     partidas: [],
   };

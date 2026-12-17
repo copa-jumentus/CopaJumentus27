@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { andamento, projecaoMataMata } from './andamento';
-import { aplicarChaveamento } from './chaveamento';
+import { aplicarChaveamento, conferirFase } from './chaveamento';
 import { aplicarModelo } from './modelo';
 import { CRITERIOS_PADRAO, type Campeonato, type Partida } from './tipos';
 
@@ -78,7 +78,7 @@ describe('projeção do mata-mata ("se acabasse agora")', () => {
     expect(j29.visitanteId).toBeDefined();
   });
 
-  it('com o grupo encerrado, as vagas ficam definidas e a projeção some', () => {
+  it('com o grupo encerrado e conferido, as vagas ficam definidas e a projeção some', () => {
     const c = campeonato();
     for (let n = 1; n <= 28; n++) {
       const p = jogo(c, n);
@@ -86,6 +86,11 @@ describe('projeção do mata-mata ("se acabasse agora")', () => {
       const v = IDS.indexOf(p.visitanteId!);
       jogar(c, n, m < v ? 1 : 0, m < v ? 0 : 1);
     }
+    // Antes da conferência, a vaga segue aberta e a projeção continua.
+    expect(jogo(c, 29).mandanteId).toBeUndefined();
+    expect(projecaoMataMata(c).size).toBeGreaterThan(0);
+    conferirFase(c, jogo(c, 1).faseId, undefined, new Date());
+    aplicarChaveamento(c);
     expect(jogo(c, 29).mandanteId).toBe('c');
     expect(projecaoMataMata(c).size).toBe(0);
   });

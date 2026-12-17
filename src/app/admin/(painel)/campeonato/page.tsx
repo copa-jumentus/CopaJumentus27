@@ -40,6 +40,8 @@ export default async function ConfigCampeonato({ searchParams }: { searchParams:
           <Campo rotulo="Início" nome="inicio" tipo="date" valor={c.inicio} />
           <Campo rotulo="Término" nome="fim" tipo="date" valor={c.fim} />
           <Campo rotulo="Local" nome="local" valor={c.local} />
+          <Campo rotulo="Endereço do local (Como chegar)" nome="endereco" valor={c.endereco} />
+          <Campo rotulo="Link do mapa (Google Maps, https://…)" nome="linkMapa" tipo="url" valor={c.linkMapa} />
           <Campo rotulo="Inscrição por jogador (R$)" nome="valorInscricao" tipo="number" valor={String(c.valorInscricao)} passo="0.01" />
           <div className="grid grid-cols-3 gap-3 sm:col-span-2">
             <Campo rotulo="Vitória" nome="vitoria" tipo="number" valor={String(c.pontuacao.vitoria)} />

@@ -1,11 +1,12 @@
 // Histórico: as mesmas telas do site, para qualquer edição publicada.
-// /edicoes/<slug>, /classificacao, /jogos, /jogos/<id>, /rankings, /equipes, /equipes/<sigla>.
+// /edicoes/<slug>, /classificacao, /jogos, /jogos/<id>, /rankings, /equipes, /equipes/<sigla>, /jogadores/<id>.
 
 import { notFound } from 'next/navigation';
 import { PaginaClassificacao } from '@/components/paginas/PaginaClassificacao';
 import { PaginaEquipe } from '@/components/paginas/PaginaEquipe';
 import { PaginaEquipes } from '@/components/paginas/PaginaEquipes';
 import { PaginaInicio } from '@/components/paginas/PaginaInicio';
+import { PaginaJogador } from '@/components/paginas/PaginaJogador';
 import { PaginaJogo } from '@/components/paginas/PaginaJogo';
 import { PaginaJogos } from '@/components/paginas/PaginaJogos';
 import { PaginaRankings } from '@/components/paginas/PaginaRankings';
@@ -36,6 +37,8 @@ export default async function Edicao({
       return id ? notFound() : <PaginaRankings {...dados} fase={(await searchParams).fase} />;
     case 'equipes':
       return id ? <PaginaEquipe {...dados} chave={id} /> : <PaginaEquipes {...dados} />;
+    case 'jogadores':
+      return id ? <PaginaJogador {...dados} id={id} /> : notFound();
     default:
       notFound();
   }

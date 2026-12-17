@@ -71,6 +71,20 @@
       "when": 1797273640393,
       "tag": "0009_numero_texto",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797525578720,
+      "tag": "0010_conferencia_fase",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797525677143,
+      "tag": "0011_endereco_mapa",
+      "breakpoints": true
     }
   ]
 }

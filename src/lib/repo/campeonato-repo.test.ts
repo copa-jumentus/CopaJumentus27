@@ -17,6 +17,7 @@ import {
 } from './campeonato-repo';
 import { criarInscricao, listarInscricoes } from './inscricoes-repo';
 import { sortearNumerosTabela } from '@/lib/domain/campeonato/modelo';
+import { conferirFase } from '@/lib/domain/campeonato/chaveamento';
 
 let db: Banco;
 beforeEach(async () => {
@@ -237,7 +238,7 @@ describe('vários campeonatos', () => {
 });
 
 describe('modelo no banco: trava e consistência ao gravar', () => {
-  async function modeloComGrupoEncerrado(): Promise<number> {
+  async function modeloComGrupoEncerrado(conferir = true): Promise<number> {
     await primeiro();
     const id = await criarCampeonato({ nome: 'Copa', modelo: 'copa-jumentus-8' }, db);
     await atualizarCampeonato(
@@ -259,8 +260,18 @@ describe('modelo no banco: trava e consistência ao gravar', () => {
       },
       db,
     );
+    if (conferir) await atualizarCampeonato(id, (c) => conferirFase(c, c.fases[0].id, 'Admin', new Date()), db);
     return id;
   }
+
+  it('vagas do mata-mata só abrem com a classificação conferida, e a conferência fica gravada', async () => {
+    const id = await modeloComGrupoEncerrado(false);
+    expect((await carregarCampeonato(id, db)).partidas.find((p) => p.numero === 29)!.mandanteId).toBeUndefined();
+    await atualizarCampeonato(id, (c) => conferirFase(c, c.fases[0].id, 'Admin', new Date('2027-01-17T19:00:00Z')), db);
+    const c = await carregarCampeonato(id, db);
+    expect(c.fases[0].conferencia).toMatchObject({ por: 'Admin', em: '2027-01-17T19:00:00.000Z' });
+    expect(c.partidas.find((p) => p.numero === 29)!.mandanteId).toBe(c.equipes[2].id);
+  });
 
   it('participantes do mata-mata são calculados ao ler e não são gravados', async () => {
     const id = await modeloComGrupoEncerrado();

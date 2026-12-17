@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aplicarChaveamento, descreverOrigem, podio, problemaDeConsistencia, resolverChaveamento, violacaoDaTrava } from './chaveamento';
+import { aplicarChaveamento, conferirFase, descreverOrigem, desfazerConferencia, estadoDaConferencia, podio, problemaDeConsistencia, resolverChaveamento, violacaoDaTrava } from './chaveamento';
 import { calcularClassificacao, empatesPendentes } from './classificacao';
 import { TABELA_GRUPO_UNICO, aplicarModelo, sortearNumerosTabela } from './modelo';
 import { artilharia, goleiros, penalidades } from './rankings';
@@ -57,14 +57,20 @@ function jogar(c: Campeonato, numero: number, gm: number, gv: number, pen?: [num
   aplicarChaveamento(c);
 }
 
-/** Grupo em que a equipe de índice menor sempre vence por 1 a 0: a, b, ..., h. */
-function grupoEmOrdem(c: Campeonato): void {
+/** Grupo em que a equipe de índice menor sempre vence por 1 a 0: a, b, ..., h. Por padrão, um admin confere. */
+function grupoEmOrdem(c: Campeonato, conferir = true): void {
   for (let n = 1; n <= 28; n++) {
     const p = jogo(c, n);
     const m = IDS.indexOf(p.mandanteId!);
     const v = IDS.indexOf(p.visitanteId!);
     jogar(c, n, m < v ? 1 : 0, m < v ? 0 : 1);
   }
+  if (conferir) conferir1aFase(c);
+}
+
+function conferir1aFase(c: Campeonato): void {
+  conferirFase(c, jogo(c, 1).faseId, 'Admin', new Date('2027-01-17T19:00:00Z'));
+  aplicarChaveamento(c);
 }
 
 function classificacaoDoGrupo(c: Campeonato) {
@@ -163,6 +169,28 @@ describe('modelo Copa Jumentus · 8 times · 34 jogos', () => {
     expect(problemaDeConsistencia(c)).toBeNull();
   });
 
+  it('vagas por posição só abrem depois que um admin confere a classificação', () => {
+    const c = comTabela(campeonato());
+    grupoEmOrdem(c, false);
+    const fase = jogo(c, 1).faseId;
+    expect(jogo(c, 29).mandanteId).toBeUndefined();
+    expect(estadoDaConferencia(c, fase)).toMatchObject({ estado: 'pendente', ordem: IDS });
+    conferir1aFase(c);
+    expect(estadoDaConferencia(c, fase)).toMatchObject({ estado: 'conferida', conferencia: { por: 'Admin' } });
+    expect([jogo(c, 29).mandanteId, jogo(c, 29).visitanteId]).toEqual(['c', 'f']);
+    desfazerConferencia(c, fase);
+    aplicarChaveamento(c);
+    expect(jogo(c, 29).mandanteId).toBeUndefined();
+  });
+
+  it('não confere grupo com jogo em aberto', () => {
+    const c = comTabela(campeonato());
+    grupoEmOrdem(c, false);
+    jogo(c, 28).status = 'ao-vivo';
+    expect(estadoDaConferencia(c, jogo(c, 1).faseId).estado).toBe('aguardando');
+    expect(() => conferirFase(c, jogo(c, 1).faseId, undefined, new Date())).toThrow(/ainda não fechou/);
+  });
+
   it('posições só valem com os 28 jogos do grupo encerrados', () => {
     const c = comTabela(campeonato());
     grupoEmOrdem(c);
@@ -199,6 +227,10 @@ describe('modelo Copa Jumentus · 8 times · 34 jogos', () => {
     expect([jogo(c, n).mandanteId, jogo(c, n).visitanteId]).toEqual(['c', 'h']);
     jogar(c, n, 0, 5);
     expect(violacaoDaTrava(antes, c)).toBeNull();
+    // A conferência deixa de valer: as vagas fecham até um admin conferir de novo.
+    expect(estadoDaConferencia(c, jogo(c, 1).faseId).estado).toBe('mudou');
+    expect(jogo(c, 29).mandanteId).toBeUndefined();
+    conferir1aFase(c);
     expect([jogo(c, 29).mandanteId, jogo(c, 30).mandanteId]).toEqual(['d', 'c']);
   });
 
@@ -344,8 +376,9 @@ describe('desempate da 1ª fase', () => {
     for (let n = 1; n <= 28; n++) jogar(c, n, 0, 0);
     // Todos empatam todos os jogos: posições 1–8 empatadas.
     expect(jogo(c, 29).mandanteId).toBeUndefined();
+    expect(() => conferir1aFase(c)).toThrow(/ainda não fechou/);
     c.fases[0].desempates = [['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a']];
-    aplicarChaveamento(c);
+    conferir1aFase(c);
     expect([jogo(c, 29).mandanteId, jogo(c, 29).visitanteId]).toEqual(['f', 'c']);
   });
 });

@@ -11,6 +11,7 @@ import { cookies } from 'next/headers';
 import { COOKIE_CAMPEONATO, idDoCampeonatoDoAdmin } from '@/lib/campeonato/selecao';
 import { gerarRodadas, nomeGrupo, sortearGrupos } from '@/lib/domain/campeonato/grupos';
 import { DIAS_DO_MODELO, sortearNumerosTabela } from '@/lib/domain/campeonato/modelo';
+import { conferirFase, desfazerConferencia } from '@/lib/domain/campeonato/chaveamento';
 import { lerRankingManual } from '@/lib/domain/campeonato/historico';
 import { apagarEvento, lancarEvento } from '@/lib/domain/campeonato/sumula';
 import {
@@ -158,6 +159,10 @@ export async function salvarCampeonato(f: FormData): Promise<void> {
     c.inicio = opcional(f, 'inicio');
     c.fim = opcional(f, 'fim');
     c.local = opcional(f, 'local');
+    c.endereco = opcional(f, 'endereco');
+    const mapa = opcional(f, 'linkMapa');
+    if (mapa && !/^https:\/\//.test(mapa)) throw new ErroRegra('O link do mapa precisa começar com https://.');
+    c.linkMapa = mapa;
     c.pontuacao = {
       vitoria: inteiro(f, 'vitoria', 3),
       empate: inteiro(f, 'empate', 1),
@@ -733,6 +738,22 @@ export async function decidirDesempate(f: FormData): Promise<void> {
     }
     const mesmas = (d: string[]) => d.length === ordem.length && d.every((id) => ordem.includes(id));
     fase.desempates = [...(fase.desempates ?? []).filter((d) => !mesmas(d)), ordem];
+  });
+}
+
+/** Conferência da classificação final: libera as vagas do mata-mata (decisão do operador em 17/12/2026). */
+export async function conferirFaseAcao(f: FormData): Promise<void> {
+  const admin = await exigirAdmin();
+  await alterar(f, (c) => {
+    noDominio(() => conferirFase(c, texto(f, 'faseId'), admin.nome, new Date()));
+    return 'Classificação conferida. As vagas do mata-mata estão liberadas.';
+  });
+}
+
+export async function desfazerConferenciaAcao(f: FormData): Promise<void> {
+  await alterar(f, (c) => {
+    desfazerConferencia(c, texto(f, 'faseId'));
+    return 'Conferência desfeita. As vagas do mata-mata voltaram a ficar em aberto.';
   });
 }
 

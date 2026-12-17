@@ -40,6 +40,9 @@ export const campeonato = pgTable(
     inicio: text('inicio'),
     fim: text('fim'),
     local: text('local'),
+    /** Endereço do local e link do mapa, para "Como chegar" (17/12/2026). */
+    endereco: text('endereco'),
+    linkMapa: text('link_mapa'),
     pontosVitoria: smallint('pontos_vitoria').notNull().default(3),
     pontosEmpate: smallint('pontos_empate').notNull().default(1),
     pontosDerrota: smallint('pontos_derrota').notNull().default(0),
@@ -147,6 +150,8 @@ export const fase = pgTable(
     zonas: jsonb('zonas').$type<Array<{ de: number; ate: number; zona: 'semifinal' | 'repescagem' | 'eliminado' }>>(),
     /** Desempates decididos à mão: listas ordenadas de equipes totalmente empatadas. */
     desempates: jsonb('desempates').$type<string[][]>(),
+    /** Conferência da classificação final ({ordem, em, por}); libera as vagas por posição. */
+    conferencia: jsonb('conferencia').$type<{ ordem: string[]; em: string; por?: string }>(),
   },
   (t) => [index('fase_campeonato').on(t.campeonatoId)],
 );

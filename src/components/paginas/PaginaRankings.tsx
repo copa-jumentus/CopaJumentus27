@@ -7,6 +7,7 @@ import { indices } from '@/lib/campeonato/consultas';
 import { artilharia, assistencias, cartoes, goleiros } from '@/lib/domain/campeonato/rankings';
 import type { Campeonato, LinhaRankingManual } from '@/lib/domain/campeonato/tipos';
 import { nomeDoJogador } from '@/lib/domain/campeonato/nomes';
+import { caminhoDoJogador } from '@/lib/domain/campeonato/jogador';
 
 export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string; fase?: string }) {
   const { equipe, jogador } = indices(c);
@@ -16,16 +17,26 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
   const quem = (it: { jogadorId: string; nome?: string; equipeId?: string }) => {
     const j = jogador.get(it.jogadorId);
     const equipeId = it.equipeId ?? j?.equipeId;
-    return { nome: it.nome ?? (j ? nomeDoJogador(j) : undefined), e: equipeId ? equipe.get(equipeId) : undefined };
+    return { nome: it.nome ?? (j ? nomeDoJogador(j) : undefined), e: equipeId ? equipe.get(equipeId) : undefined, href: j ? `${base}${caminhoDoJogador(j)}` : undefined };
   };
 
+  /** Nome que leva à página do jogador (ranking lançado à mão não tem página). */
+  const nomeComLink = (nome: string | undefined, href: string | undefined, className: string) =>
+    href ? (
+      <Link href={href} className={`${className} hover:text-[var(--accent)] hover:underline`}>
+        {nome ?? '—'}
+      </Link>
+    ) : (
+      <span className={className}>{nome ?? '—'}</span>
+    );
+
   const linhaJogador = (it: { jogadorId: string; nome?: string; equipeId?: string }) => {
-    const { nome, e } = quem(it);
+    const { nome, e, href } = quem(it);
     return (
       <span className="flex min-w-0 items-center gap-2">
         <Escudo equipe={e} tamanho={22} />
         <span className="min-w-0">
-          <span className="block truncate font-semibold">{nome ?? '—'}</span>
+          {nomeComLink(nome, href, 'block truncate font-semibold')}
           <span className="block truncate text-xs text-text-3">{e?.nome}</span>
         </span>
       </span>
@@ -56,7 +67,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
     itens.forEach((_, i) => posicoes.push(i > 0 && chave(i) === chave(i - 1) ? posicoes[i - 1] : i + 1));
 
     const [lider, ...resto] = itens.slice(0, 10);
-    const { nome: nomeLider, e: eqLider } = quem(lider);
+    const { nome: nomeLider, e: eqLider, href: hrefLider } = quem(lider);
     const corLider = eqLider ? fundoVisivel([eqLider.corPrimaria, eqLider.corSecundaria]) : undefined;
 
     return (
@@ -76,7 +87,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
               <Escudo equipe={eqLider} tamanho={38} />
               <div className="min-w-0 flex-1">
                 <p className="titulo-hero t-sm truncate text-xl text-text-1">
-                  {nomeLider ?? '—'}
+                  {nomeComLink(nomeLider, hrefLider, '')}
                 </p>
                 <p className="truncate font-mono text-[13px] font-bold uppercase tracking-wider text-text-2">
                   {eqLider?.nome}

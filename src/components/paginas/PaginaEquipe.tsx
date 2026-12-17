@@ -10,6 +10,7 @@ import { comAlfa, fundoVisivel, textoSobre, tokensDaEquipe } from '@/lib/campeon
 import { indices, suspensoes } from '@/lib/campeonato/consultas';
 import { acharEquipe, resultadoPara, resumoDaEquipe, type EstatisticaJogador, type Resultado } from '@/lib/domain/campeonato/equipe';
 import { compararNoElenco, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
+import { caminhoDoJogador } from '@/lib/domain/campeonato/jogador';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
 import { ehGoleiro, rotuloPosicao } from '@/lib/domain/tipos';
 
@@ -277,7 +278,9 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                       </td>
                       <td className="py-2.5 pr-2">
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate font-mono text-[17px] font-bold uppercase tracking-wide text-text-1">{nomeDoJogador(j)}</span>
+                          <Link href={`${base}${caminhoDoJogador(j)}`} className="truncate font-mono text-[17px] font-bold uppercase tracking-wide text-text-1 hover:text-[var(--accent)] hover:underline">
+                            {nomeDoJogador(j)}
+                          </Link>
                           {j.goleiro && <IconeLuva tamanho={15} cor="var(--accent-armor)" />}
                           {ehCapitao && <SeloCapitao tamanho={18} />}
                           {situacao.get(j.id)?.suspenso && (

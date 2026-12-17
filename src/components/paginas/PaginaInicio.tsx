@@ -6,13 +6,16 @@ import { AssinaturaMaster, Patrocinadores } from '@/components/campeonato/Patroc
 import { Premiacao } from '@/components/campeonato/Premiacao';
 import { Escudo, Numero, SeloStatus, Vazio, edicaoSemJogos } from '@/components/campeonato/ui';
 import { fundoVisivel } from '@/lib/campeonato/cores';
-import { formatarData, indices, lados } from '@/lib/campeonato/consultas';
+import { formatarData, formatarDataHora, indices, lados } from '@/lib/campeonato/consultas';
 import { caminhoDaEquipe } from '@/lib/domain/campeonato/equipe';
 import { andamento, projecaoMataMata, type Projecao } from '@/lib/domain/campeonato/andamento';
 import type { CampeonatoPublico } from '@/lib/campeonato/selecao';
 import { podio } from '@/lib/domain/campeonato/chaveamento';
 import { resumirJogos } from '@/lib/domain/campeonato/classificacao';
 import { ordenarPartidas } from '@/lib/domain/campeonato/suspensoes';
+import { ComoChegar } from '@/components/campeonato/ComoChegar';
+import { ContagemRegressiva } from '@/components/campeonato/ContagemRegressiva';
+import { comoChegar, primeiroJogo } from '@/lib/domain/campeonato/local';
 import { ROTULO_STATUS_CAMPEONATO, type Campeonato, type Equipe, type Partida } from '@/lib/domain/campeonato/tipos';
 
 /** Início de uma edição: banner, escudo, status, período, pódio, franquias e jogos. */
@@ -34,6 +37,9 @@ export function PaginaInicio({ c, base, edicoes, patrocinadores }: CampeonatoPub
   const status = ROTULO_STATUS_CAMPEONATO[c.status];
   const outras = edicoes.filter((e) => e.id !== c.id);
   const titulo = [c.nome, c.edicao && !c.nome.includes(c.edicao) ? c.edicao : ''].filter(Boolean).join(' ');
+  // Contagem regressiva só antes do primeiro jogo começar (e nunca em edição antiga).
+  const estreia = !base && a.encerrados === 0 && aoVivo.length === 0 ? primeiroJogo(c.partidas) : null;
+  const local = c.status !== 'encerrado' ? comoChegar(c) : null;
 
   return (
     <>
@@ -94,6 +100,14 @@ export function PaginaInicio({ c, base, edicoes, patrocinadores }: CampeonatoPub
             <Info rotulo="Status" valor={status} />
           </div>
         </div>
+
+        {estreia && (
+          <ContagemRegressiva
+            alvo={estreia.instante}
+            agoraServidor={Date.now()}
+            legenda={`Primeiro jogo · ${formatarDataHora(estreia.dataHora)}${c.local ? ` · ${c.local}` : ''}`}
+          />
+        )}
 
         {resultado && <Podio primeiro={equipe.get(resultado.primeiro)} segundo={resultado.segundo ? equipe.get(resultado.segundo) : undefined} terceiro={resultado.terceiro ? equipe.get(resultado.terceiro) : undefined} />}
 
@@ -187,6 +201,8 @@ export function PaginaInicio({ c, base, edicoes, patrocinadores }: CampeonatoPub
             )}
           </div>
         )}
+
+        {local && <ComoChegar dados={local} />}
 
         <Patrocinadores patrocinadores={patrocinadores} />
 

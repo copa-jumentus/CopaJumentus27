@@ -4,6 +4,7 @@ import { Aviso, Numero, Secao, Vazio } from '@/components/campeonato/ui';
 import { formatarReais, grupoEncerrado, indices, nomeDoLado } from '@/lib/campeonato/consultas';
 import { andamento } from '@/lib/domain/campeonato/andamento';
 import { calcularClassificacao, empatesPendentes } from '@/lib/domain/campeonato/classificacao';
+import { estadoDaConferencia, faseDefineVagas } from '@/lib/domain/campeonato/chaveamento';
 import { ordenarPartidas } from '@/lib/domain/campeonato/suspensoes';
 import { campeonatoDoAdmin } from '@/lib/campeonato/selecao';
 import { resumirFinanceiro } from '@/lib/domain/campeonato/financeiro';
@@ -35,6 +36,8 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       .flatMap((g) => empatesPendentes(calcularClassificacao(g.equipeIds, c.partidas.filter((p) => p.grupoId === g.id), c.pontuacao, c.criterios, { desempates: f.desempates }))),
   );
 
+  const aConferir = c.fases.filter((f) => faseDefineVagas(c, f.id) && ['pendente', 'mudou'].includes(estadoDaConferencia(c, f.id).estado));
+
   return (
     <div className="space-y-6">
       <h1 className="titulo-hero t-xl text-4xl">{c.nome}</h1>
@@ -46,6 +49,14 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       {empates.length > 0 && (
         <Aviso tipo="info" texto={`Há ${empates.length} empate(s) em todos os critérios esperando decisão em Fases e grupos.`} />
       )}
+
+      {aConferir.map((f) => (
+        <Aviso
+          key={f.id}
+          tipo="info"
+          texto={`${f.nome}: a classificação final precisa ser conferida em Fases e grupos para liberar as vagas do mata-mata.`}
+        />
+      ))}
 
       {!c.sorteioOficializadoEm && (
         <Aviso

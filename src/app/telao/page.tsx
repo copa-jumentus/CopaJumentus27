@@ -1,4 +1,5 @@
 import { AutoAtualizar } from '@/components/campeonato/AutoAtualizar';
+import { CarimboAtualizacao } from '@/components/campeonato/CarimboAtualizacao';
 import { CronometroAoVivo } from '@/components/campeonato/CronometroAoVivo';
 import { campeonatoPublico } from '@/lib/campeonato/selecao';
 import { indices, lados } from '@/lib/campeonato/consultas';
@@ -90,7 +91,7 @@ export default async function Telao() {
   const agora = Date.now();
   if (!atual) {
     return (
-      <main className="fixed inset-0 grid place-items-center bg-[var(--bg)]">
+      <main className="fixed inset-0 z-40 grid place-items-center bg-[var(--bg)]">
         <p className="titulo-hero text-[5vh]">Copa Jumentus</p>
       </main>
     );
@@ -104,7 +105,7 @@ export default async function Telao() {
     .slice(0, 3);
 
   return (
-    <main className="fixed inset-0 flex flex-col overflow-hidden bg-[var(--bg)] px-[4vw] py-[4vh]" aria-label="Telão">
+    <main className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[var(--bg)] px-[4vw] py-[4vh]" aria-label="Telão">
       <AutoAtualizar ativo segundos={5} />
       <div
         aria-hidden="true"
@@ -114,9 +115,12 @@ export default async function Telao() {
       <header className="relative flex items-center justify-between">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/imagens/logo/copa-jumentus-logo.png" alt="Copa Jumentus" className="h-[10vh] w-auto" />
-        <p className="hud-label !text-[max(22px,2.6vh)]">
-          {a.encerrados} de {a.total} jogos
-        </p>
+        <div className="text-right">
+          <p className="hud-label !text-[max(22px,2.6vh)]">
+            {a.encerrados} de {a.total} jogos
+          </p>
+          <CarimboAtualizacao em={agora} className="hud-label mt-[0.6vh] !text-[max(16px,1.8vh)] text-text-3" />
+        </div>
       </header>
 
       {daVez ? (
