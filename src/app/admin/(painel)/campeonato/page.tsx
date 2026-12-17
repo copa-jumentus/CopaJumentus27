@@ -18,13 +18,13 @@ export default async function ConfigCampeonato({ searchParams }: { searchParams:
       <Aviso texto={ok} tipo="ok" />
 
       <Secao titulo="Dados e pontuação">
-        <form action={salvarCampeonato} className="grid gap-4 sm:grid-cols-2">
+        <form key={JSON.stringify([c.id, c.status, c.nome, c.edicao, c.local, c.endereco, c.linkMapa])} action={salvarCampeonato} className="grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="volta" value={VOLTA} />
           <Campo rotulo="Nome" nome="nome" valor={c.nome} obrigatorio />
           <Campo rotulo="Edição" nome="edicao" valor={c.edicao} />
           <label className="block">
             <span className="rotulo-campo">Status</span>
-            <select name="status" defaultValue={c.status} className="campo">
+            <select key={`${c.id}-${c.status}`} name="status" defaultValue={c.status} className="campo">
               {(Object.keys(ROTULO_STATUS_CAMPEONATO) as StatusCampeonato[]).map((s) => (
                 <option key={s} value={s}>
                   {ROTULO_STATUS_CAMPEONATO[s]}
@@ -41,7 +41,12 @@ export default async function ConfigCampeonato({ searchParams }: { searchParams:
           <Campo rotulo="Término" nome="fim" tipo="date" valor={c.fim} />
           <Campo rotulo="Local" nome="local" valor={c.local} />
           <Campo rotulo="Endereço do local (Como chegar)" nome="endereco" valor={c.endereco} />
-          <Campo rotulo="Link do mapa (Google Maps, https://…)" nome="linkMapa" tipo="url" valor={c.linkMapa} />
+          <div>
+            <Campo rotulo="Link do mapa (Google Maps, https://…)" nome="linkMapa" tipo="url" valor={c.linkMapa} />
+            <p className="mt-1 text-xs text-text-3">
+              É este link que o botão Como chegar abre. Se ele levar ao lugar errado, cole o link certo do Google Maps (ou apague para usar o endereço).
+            </p>
+          </div>
           <Campo rotulo="Inscrição por jogador (R$)" nome="valorInscricao" tipo="number" valor={String(c.valorInscricao)} passo="0.01" />
           <div className="grid grid-cols-3 gap-3 sm:col-span-2">
             <Campo rotulo="Vitória" nome="vitoria" tipo="number" valor={String(c.pontuacao.vitoria)} />

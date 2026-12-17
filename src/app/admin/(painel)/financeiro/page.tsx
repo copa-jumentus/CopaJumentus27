@@ -89,12 +89,18 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
                     </>
                   ) : (
                     <>
-                      Meta de <strong>{formatarReais(fin.metaPorAtleta)}</strong> atingida.
+                      O valor fica dentro da meta de <strong>{formatarReais(fin.metaPorAtleta)}</strong> por atleta: não falta patrocínio.
                     </>
                   )}
                 </>
               )}
             </p>
+            {fin.atletas !== undefined && fin.atletas > 0 && fin.atletas !== c.jogadores.length && (
+              <p className="mt-1 text-sm text-text-3" data-testid="aviso-atletas">
+                A conta usa os {fin.atletas} atletas salvos abaixo; o elenco cadastrado (e Pagamentos) tem {c.jogadores.length}. Para
+                dividir pelo elenco, apague o número e salve.
+              </p>
+            )}
             {r.patrocinioNegociando > 0 && (
               <p className="mt-1 text-sm text-text-3">Em negociação (ainda não abatido): {formatarReais(r.patrocinioNegociando)}.</p>
             )}

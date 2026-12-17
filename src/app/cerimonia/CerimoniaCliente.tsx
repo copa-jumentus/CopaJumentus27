@@ -8,6 +8,7 @@ import { HudCard } from '@/components/HudCard';
 import { PalmBackdrop } from '@/components/PalmBackdrop';
 import { WordmarkCopaJumentus, WordmarkViceCity } from '@/components/Wordmark';
 import { marcaPorNome } from '@/lib/campeonato/marcas';
+import { formatarInstante } from '@/lib/campeonato/consultas';
 import { NOME_COMPETICAO, SUBTITULO_COMPETICAO } from '@/lib/config';
 import { AVISO_COTAS_SORTEIO } from '@/lib/domain/cotas';
 import { montarElencos, sortear, type ResultadoSorteioOk } from '@/lib/domain/sorteio';
@@ -26,9 +27,11 @@ interface Props {
   times: Time[];
   /** Pendencias do cadastro. Com qualquer item aqui, o sorteio fica bloqueado. */
   problemas?: string[];
+  /** Quando o sorteio desta edição foi oficializado (ISO). Com ele, a tela avisa e não oficializa de novo. */
+  oficializadoEm?: string;
 }
 
-export function CerimoniaCliente({ jogadores, times, problemas = [] }: Props) {
+export function CerimoniaCliente({ jogadores, times, problemas = [], oficializadoEm }: Props) {
   const bloqueado = problemas.length > 0;
   const [resultado, setResultado] = useState<ResultadoSorteioOk | null>(null);
   // Cotas de estrelas que não fecham: o domínio não sorteia. A tela não cita níveis.
@@ -431,8 +434,16 @@ export function CerimoniaCliente({ jogadores, times, problemas = [] }: Props) {
               <HudCard className="modulo mx-auto max-w-2xl px-6 py-8 sm:px-10">
                 <p className="hud-label mb-3">Cerimônia do sorteio · Edição MLS</p>
                 <h1 className="titulo-hero t-xl text-[clamp(2.5rem,7.5vw,5rem)] text-text-1">
-                  {bloqueado ? 'Cadastro pendente' : 'Tudo pronto'}
+                  {oficializadoEm ? 'Sorteio feito' : bloqueado ? 'Cadastro pendente' : 'Tudo pronto'}
                 </h1>
+                {oficializadoEm && (
+                  <div className="mx-auto mt-4 max-w-lg text-left" role="status" data-testid="aviso-sorteio-feito">
+                    <Aviso cor="var(--success)" titulo="Sorteio já oficializado">
+                      O sorteio desta edição foi feito e oficializado em {formatarInstante(oficializadoEm)}. Dá para rever a
+                      cerimônia, mas ela não muda mais os elencos do campeonato.
+                    </Aviso>
+                  </div>
+                )}
                 <p className="mx-auto mt-4 max-w-lg text-sm text-text-2 sm:text-base">
                   Ao iniciar, o sistema divide os times de forma equilibrada. Primeiro saem os
                   goleiros; depois, os jogadores de linha, um por vez e em ordem aleatória. Você
@@ -655,9 +666,11 @@ export function CerimoniaCliente({ jogadores, times, problemas = [] }: Props) {
                     <button
                       onClick={oficializar}
                       className="btn-hud"
-                      disabled={oficial.estado === 'enviando' || oficial.estado === 'ok'}
+                      disabled={!!oficializadoEm || oficial.estado === 'enviando' || oficial.estado === 'ok'}
                     >
-                      {oficial.estado === 'ok'
+                      {oficializadoEm
+                        ? 'Sorteio já oficializado'
+                        : oficial.estado === 'ok'
                         ? 'Oficializado'
                         : oficial.estado === 'enviando'
                           ? 'Enviando…'

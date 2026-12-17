@@ -69,6 +69,13 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
     const [lider, ...resto] = itens.slice(0, 10);
     const { nome: nomeLider, e: eqLider, href: hrefLider } = quem(lider);
     const corLider = eqLider ? fundoVisivel([eqLider.corPrimaria, eqLider.corSecundaria]) : undefined;
+    // Empate no topo: o destaque não pode parecer líder isolado (teste de 17/12/2026).
+    const empatadosNoTopo = itens.filter((_, i) => posicoes[i] === 1).slice(1);
+    const nomesEmpate = empatadosNoTopo.slice(0, 2).map((it) => quem(it).nome ?? '—');
+    const textoEmpate =
+      empatadosNoTopo.length === 0
+        ? undefined
+        : `Empatado em 1º com ${nomesEmpate.join(' e ')}${empatadosNoTopo.length > 2 ? ` e mais ${empatadosNoTopo.length - 2}` : ''}`;
 
     return (
       <div className="space-y-2">
@@ -94,6 +101,11 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
                 </p>
                 {lider.detalhe && (
                   <p className="mt-0.5 font-mono text-[13px] text-text-2">{lider.detalhe}</p>
+                )}
+                {textoEmpate && (
+                  <p className="mt-0.5 font-mono text-[13px] font-bold text-[var(--accent)]" data-testid="empate-topo">
+                    {textoEmpate}
+                  </p>
                 )}
               </div>
               <div className="rounded-component bg-[var(--placa)] px-3 py-1.5 text-right shadow-1">

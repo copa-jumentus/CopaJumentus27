@@ -1,6 +1,6 @@
 import { CerimoniaCliente } from './CerimoniaCliente';
 import { carregarCadastro } from '@/lib/repo/cadastro';
-import { idDoCampeonatoDoAdmin } from '@/lib/campeonato/selecao';
+import { campeonatoDoAdmin } from '@/lib/campeonato/selecao';
 
 export const metadata = { title: 'Cerimônia do sorteio — Copa Jumentus' };
 
@@ -8,6 +8,7 @@ export const metadata = { title: 'Cerimônia do sorteio — Copa Jumentus' };
 export const dynamic = 'force-dynamic';
 
 export default async function CerimoniaPage() {
-  const { jogadores, times, problemas } = await carregarCadastro(await idDoCampeonatoDoAdmin());
-  return <CerimoniaCliente jogadores={jogadores} times={times} problemas={problemas} />;
+  const c = await campeonatoDoAdmin();
+  const { jogadores, times, problemas } = await carregarCadastro(c.id);
+  return <CerimoniaCliente jogadores={jogadores} times={times} problemas={problemas} oficializadoEm={c.sorteioOficializadoEm} />;
 }

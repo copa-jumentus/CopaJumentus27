@@ -7,6 +7,7 @@ import { normalizarProgramacao, programacaoPadrao } from './programacao';
 import { aplicarComando, type ComandoRelogio, ErroDoJogo, RELOGIO_INICIAL } from './relogio';
 import { ehGol, TIPOS_EVENTO, type Campeonato, type Partida, type StatusPartida, type TipoEvento } from './tipos';
 import { nomeDoJogador } from './nomes';
+import { calcularSuspensoes, ordenarPartidas } from './suspensoes';
 
 export const NOME_EVENTO: Record<TipoEvento, string> = {
   gol: 'Gol',
@@ -54,6 +55,43 @@ export function problemaDoCartao(p: Pick<Partida, 'eventos'>, jogadorId: string,
   return null;
 }
 
+/**
+ * Suspensos para uma partida: cartões das partidas anteriores a ela (a mesma conta
+ * que a súmula completa mostra no aviso "Suspensos neste jogo").
+ */
+export function suspensosNaPartida(c: Pick<Campeonato, 'partidas' | 'jogadores'>, partidaId: string): Set<string> {
+  const ordem = ordenarPartidas(c.partidas);
+  const i = ordem.findIndex((x) => x.id === partidaId);
+  const anteriores = i < 0 ? [] : ordem.slice(0, i);
+  const situacao = calcularSuspensoes(anteriores, new Map(c.jogadores.map((j) => [j.id, j.equipeId])));
+  return new Set([...situacao.values()].filter((s) => s.suspenso).map((s) => s.jogadorId));
+}
+
+/** Vermelho deste jogador nesta partida (já saiu do jogo), se houver. */
+export function vermelhoNaPartida(p: Pick<Partida, 'eventos'>, jogadorId: string) {
+  return p.eventos.find((e) => e.jogadorId === jogadorId && e.tipo === 'vermelho');
+}
+
+/**
+ * Quem não pode ter lance (achado do teste de 17/12/2026: o sistema aceitava gol de
+ * expulso e de suspenso). Suspenso não joga a partida. Expulso não tem lance depois
+ * do vermelho; numa correção, um lance com minuto anterior ao do vermelho ainda entra.
+ * Devolve a mensagem do erro, ou null.
+ */
+export function problemaDeQuemJoga(
+  c: Pick<Campeonato, 'partidas' | 'jogadores'>,
+  p: Pick<Partida, 'id' | 'eventos'>,
+  jogadorId: string,
+  nome: string,
+  minuto?: number,
+): string | null {
+  if (suspensosNaPartida(c, p.id).has(jogadorId)) return `${nome} está suspenso neste jogo e não pode ter lance.`;
+  const vermelho = vermelhoNaPartida(p, jogadorId);
+  if (!vermelho) return null;
+  const antes = minuto !== undefined && minuto > 0 && vermelho.minuto !== undefined && minuto < vermelho.minuto;
+  return antes ? null : `${nome} foi expulso neste jogo e não pode ter lance depois do vermelho.`;
+}
+
 export interface DadosEvento {
   /** Id do evento. O mesário manda o seu (gerado no celular): repetir o mesmo id não lança de novo. */
   id: string;
@@ -63,8 +101,12 @@ export interface DadosEvento {
   minuto?: number;
 }
 
-/** Lança um evento; devolve a mensagem de confirmação ("Gol · Digão. Placar 1:0."). */
-export function lancarEvento(c: Campeonato, partidaId: string, d: DadosEvento): string {
+/**
+ * Lança um evento; devolve a mensagem de confirmação ("Gol · Digão. Placar 1:0.").
+ * `correcao`: súmula completa do admin, que também corrige jogo já encerrado
+ * (achado do teste de 17/12/2026: antes era preciso reabrir o jogo como Ao vivo).
+ */
+export function lancarEvento(c: Campeonato, partidaId: string, d: DadosEvento, opcoes: { correcao?: boolean } = {}): string {
   const p = acharPartida(c, partidaId);
   const ja = p.eventos.find((e) => e.id === d.id);
   if (ja) return `Já registrado. Placar ${p.golsMandante}:${p.golsVisitante}.`;
@@ -72,7 +114,7 @@ export function lancarEvento(c: Campeonato, partidaId: string, d: DadosEvento): 
   const tipo = TIPOS_EVENTO.find((t) => t === d.tipo);
   if (!tipo) throw new ErroDoJogo('Tipo de evento inválido.');
   if (!p.mandanteId || !p.visitanteId) throw new ErroDoJogo('Esta partida ainda não tem os dois participantes definidos.');
-  if (p.status === 'encerrada') throw new ErroDoJogo('Esta partida já foi encerrada. Para corrigir, use a súmula completa.');
+  if (p.status === 'encerrada' && !opcoes.correcao) throw new ErroDoJogo('Esta partida já foi encerrada. Para corrigir, use a súmula completa.');
   const jogador = c.jogadores.find((j) => j.id === d.jogadorId);
   if (!jogador) throw new ErroDoJogo('Escolha o jogador.');
   if (jogador.equipeId !== p.mandanteId && jogador.equipeId !== p.visitanteId) {
@@ -84,7 +126,13 @@ export function lancarEvento(c: Campeonato, partidaId: string, d: DadosEvento): 
   }
   const cartao = problemaDoCartao(p, jogador.id, tipo, nomeDoJogador(jogador));
   if (cartao) throw new ErroDoJogo(cartao);
+  const fora = problemaDeQuemJoga(c, p, jogador.id, nomeDoJogador(jogador), d.minuto);
+  if (fora) throw new ErroDoJogo(fora);
   const assistente = c.jogadores.find((j) => j.id === d.assistenciaId);
+  if (tipo === 'gol' && assistente && assistente.id !== jogador.id && assistente.equipeId === jogador.equipeId) {
+    const foraAssist = problemaDeQuemJoga(c, p, assistente.id, nomeDoJogador(assistente), d.minuto);
+    if (foraAssist) throw new ErroDoJogo(`Assistência: ${foraAssist}`);
+  }
   p.eventos.push({
     id: d.id,
     tipo,

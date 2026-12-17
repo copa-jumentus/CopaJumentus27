@@ -56,6 +56,8 @@ export interface LanceMesario {
   id: string;
   tipo: TipoEvento;
   rotulo: string;
+  /** Id de quem fez o lance (para a tela marcar cartões e expulsões no botão do jogador). */
+  jogadorId: string;
   jogador: string;
   assistente?: string;
   lado: 'mandante' | 'visitante';
@@ -97,6 +99,7 @@ export function estadoMesario(c: Campeonato, partidaId: string, agoraServidor: n
         id: e.id,
         tipo: e.tipo,
         rotulo: NOME_EVENTO[e.tipo],
+        jogadorId: e.jogadorId,
         jogador: nome.get(e.jogadorId) ?? '—',
         assistente: e.assistenciaId ? nome.get(e.assistenciaId) : undefined,
         lado: ladoDe(e.equipeId),
@@ -105,6 +108,26 @@ export function estadoMesario(c: Campeonato, partidaId: string, agoraServidor: n
       .reverse(),
     agoraServidor,
   };
+}
+
+export interface CartoesDoJogador {
+  amarelos: number;
+  /** Vermelho direto ou segundo amarelo: não pode mais ter lance neste jogo. */
+  expulso: boolean;
+}
+
+/** Cartões de cada jogador nesta partida, a partir dos lances (confirmados e na fila). */
+export function cartoesDosLances(lances: readonly LanceMesario[]): Map<string, CartoesDoJogador> {
+  const mapa = new Map<string, CartoesDoJogador>();
+  for (const l of lances) {
+    if (l.tipo !== 'amarelo' && l.tipo !== 'vermelho') continue;
+    const atual = mapa.get(l.jogadorId) ?? { amarelos: 0, expulso: false };
+    if (l.tipo === 'amarelo') atual.amarelos += 1;
+    else atual.expulso = true;
+    if (atual.amarelos >= 2) atual.expulso = true;
+    mapa.set(l.jogadorId, atual);
+  }
+  return mapa;
 }
 
 /** Jogadores da partida que a tela conhece, para montar os lances pendentes. */
@@ -140,6 +163,7 @@ export function comPendentes(base: EstadoMesario, fila: readonly OperacaoMesario
             id: op.id,
             tipo: op.evento.tipo,
             rotulo: NOME_EVENTO[op.evento.tipo],
+            jogadorId: j.id,
             jogador: j.nome,
             assistente: op.evento.assistenciaId ? porId.get(op.evento.assistenciaId)?.nome : undefined,
             lado: j.lado,

@@ -161,3 +161,21 @@ describe('operação vinda do celular', async () => {
     expect(lerOperacao({ ...base, mandante: '3', visitante: 2 })).toBeNull();
   });
 });
+
+describe('cartões na tela do mesário', () => {
+  it('marca amarelo, e vermelho ou segundo amarelo como expulso', async () => {
+    const { cartoesDosLances } = await import('./mesario');
+    const base = { rotulo: '', jogador: '', lado: 'mandante' as const };
+    const mapa = cartoesDosLances([
+      { ...base, id: '1', tipo: 'amarelo', jogadorId: 'a' },
+      { ...base, id: '2', tipo: 'amarelo', jogadorId: 'b' },
+      { ...base, id: '3', tipo: 'amarelo', jogadorId: 'b' },
+      { ...base, id: '4', tipo: 'vermelho', jogadorId: 'c' },
+      { ...base, id: '5', tipo: 'gol', jogadorId: 'd' },
+    ]);
+    expect(mapa.get('a')).toEqual({ amarelos: 1, expulso: false });
+    expect(mapa.get('b')?.expulso).toBe(true);
+    expect(mapa.get('c')?.expulso).toBe(true);
+    expect(mapa.has('d')).toBe(false);
+  });
+});

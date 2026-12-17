@@ -71,12 +71,13 @@ function Destaque({ c, p, agora }: { c: Campeonato; p: Partida; agora: number })
         <Lado equipe={l.visitante} rotulo={l.rotuloVisitante} direita />
       </div>
       {aoVivo && e.lances.length > 0 && (
-        <ul className="mx-auto mt-[4vh] w-full max-w-[80vw] space-y-[1vh]">
-          {e.lances.slice(0, 4).map((lance) => (
-            <li key={lance.id} className="flex items-baseline gap-[1.5vw] text-[max(28px,3.2vh)]">
+        // Até 8 lances em duas colunas (antes eram só os 4 últimos e um gol sumia da tela).
+        <ul className="mx-auto mt-[4vh] grid w-full max-w-[86vw] grid-cols-1 gap-x-[3vw] gap-y-[1vh] lg:grid-cols-2" data-testid="lances-telao">
+          {e.lances.slice(0, 8).map((lance) => (
+            <li key={lance.id} className="flex min-w-0 items-baseline gap-[1.2vw] text-[max(22px,2.7vh)]">
               <span className="numero w-[5vw] shrink-0 text-right text-text-3">{lance.minuto ? `${lance.minuto}'` : ''}</span>
               <span className="font-semibold">{lance.rotulo}</span>
-              <span>{lance.jogador}</span>
+              <span className="min-w-0 truncate">{lance.jogador}</span>
               <span className="text-text-3">({(lance.lado === 'mandante' ? l.mandante : l.visitante)?.sigla})</span>
             </li>
           ))}

@@ -35,6 +35,23 @@ export function formatarDataHora(dataHora?: string): string {
   return `${dia} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}${hora ? ` · ${hora}` : ''}`;
 }
 
+/** "17/12/2026 às 14:32" (hora de Brasília/Fortaleza) a partir de um instante ISO. */
+export function formatarInstante(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const partes = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Fortaleza',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(d);
+  const p = (t: string) => partes.find((x) => x.type === t)?.value ?? '';
+  return `${p('day')}/${p('month')}/${p('year')} às ${p('hour')}:${p('minute')}`;
+}
+
 /** "16/01/2027" a partir de "2027-01-16". */
 export function formatarData(data?: string): string {
   if (!data) return '';

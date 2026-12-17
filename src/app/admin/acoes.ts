@@ -3,6 +3,7 @@
 // Todas as alterações do campeonato. Só admins: cada ação passa por exigirAdmin(),
 // que confere a sessão no banco e recusa enquanto houver troca de senha pendente.
 
+import { formatarInstante } from '@/lib/campeonato/consultas';
 import { lerNumeroDaCamisa, nomeDoJogador } from '@/lib/domain/campeonato/nomes';
 import { lerFotoEnviada } from '@/lib/domain/campeonato/foto';
 import { apagarFotoDoJogador, gravarFotoDoJogador } from '@/lib/repo/fotos-repo';
@@ -15,7 +16,7 @@ import { gerarRodadas, nomeGrupo, sortearGrupos } from '@/lib/domain/campeonato/
 import { DIAS_DO_MODELO, sortearNumerosTabela } from '@/lib/domain/campeonato/modelo';
 import { conferirFase, desfazerConferencia } from '@/lib/domain/campeonato/chaveamento';
 import { lerRankingManual } from '@/lib/domain/campeonato/historico';
-import { apagarEvento, lancarEvento } from '@/lib/domain/campeonato/sumula';
+import { apagarEvento, ladoDoGol, lancarEvento } from '@/lib/domain/campeonato/sumula';
 import {
   financeiroPadrao,
   formatarReais,
@@ -99,7 +100,8 @@ function posicao(f: FormData): Posicao {
  * do chaveamento e as regras de consistência) volta para a página com a mensagem.
  */
 /** Se `mudanca` devolve um texto, ele aparece como confirmação depois de gravar. */
-async function alterar(f: FormData, mudanca: (c: Campeonato) => string | void): Promise<void> {
+/** `depois`: roda só quando a gravação deu certo, antes de voltar para a página. */
+async function alterar(f: FormData, mudanca: (c: Campeonato) => string | void, depois?: () => Promise<void>): Promise<void> {
   await exigirAdmin();
   const volta = texto(f, 'volta') || '/admin';
   let erro: string | null = null;
@@ -112,10 +114,13 @@ async function alterar(f: FormData, mudanca: (c: Campeonato) => string | void): 
     if (ehErroDeRegra(e)) erro = e.message;
     else throw e;
   }
+  if (!erro && depois) await depois();
   revalidatePath('/', 'layout');
   const sep = volta.includes('?') ? '&' : '?';
   if (erro) redirect(`${volta}${sep}erro=${encodeURIComponent(erro)}`);
-  if (mensagem) redirect(`${volta}${sep}ok=${encodeURIComponent(mensagem)}`);
+  // Sempre volta para a URL limpa (com ou sem aviso de ok): sem isso, o aviso de erro de
+  // uma ação anterior ficava preso na tela (achado do teste de 17/12/2026).
+  redirect(mensagem ? `${volta}${sep}ok=${encodeURIComponent(mensagem)}` : volta);
 }
 
 /** Igual a `alterar`, para operações fora do documento do campeonato. */
@@ -447,7 +452,17 @@ export async function ajustarPlacar(f: FormData): Promise<void> {
     const p = acharPartida(c, texto(f, 'partidaId'));
     const delta = inteiro(f, 'delta');
     const penaltis = texto(f, 'penaltis') === '1';
-    if (texto(f, 'lado') === 'mandante') {
+    const lado = texto(f, 'lado') === 'mandante' ? 'mandante' : 'visitante';
+    if (!penaltis && delta < 0) {
+      // Gol com autor só sai apagando o lance na súmula; o − é para gols sem autor
+      // (achado do teste de 17/12/2026: o − baixava o placar abaixo dos gols lançados).
+      const comAutor = p.eventos.filter((e) => ladoDoGol(p, e.tipo, e.equipeId) === lado).length;
+      const atual = lado === 'mandante' ? p.golsMandante : p.golsVisitante;
+      if (atual + delta < comAutor) {
+        throw new ErroRegra(`O placar não pode ficar abaixo dos ${comAutor} gol(s) lançados na súmula. Para tirar um deles, apague o lance lá embaixo.`);
+      }
+    }
+    if (lado === 'mandante') {
       if (penaltis) p.penaltisMandante = Math.max(0, (p.penaltisMandante ?? 0) + delta);
       else p.golsMandante = Math.max(0, p.golsMandante + delta);
     } else if (penaltis) p.penaltisVisitante = Math.max(0, (p.penaltisVisitante ?? 0) + delta);
@@ -465,7 +480,7 @@ export async function adicionarEvento(f: FormData): Promise<void> {
         jogadorId: texto(f, 'jogadorId'),
         assistenciaId: opcional(f, 'assistenciaId'),
         minuto: inteiro(f, 'minuto', 0),
-      });
+      }, { correcao: true });
     });
     return mensagem;
   });
@@ -533,9 +548,7 @@ export async function removerJogador(f: FormData): Promise<void> {
     if (usado) throw new ErroRegra('Esse jogador já aparece em súmulas; transfira em vez de remover.');
     c.jogadores = c.jogadores.filter((j) => j.id !== id);
     for (const e of c.equipes) if (e.capitaoId === id) e.capitaoId = undefined;
-  });
-  // Só chega aqui se a remoção deu certo (erro volta com redirect).
-  await apagarFotoDoJogador(texto(f, 'jogadorId'));
+  }, () => apagarFotoDoJogador(texto(f, 'jogadorId')));
 }
 
 /** Foto do jogador, já reduzida no navegador (campo "foto" com a data URL). Fica fora do documento do campeonato. */
@@ -585,6 +598,13 @@ export async function oficializarSorteio(elencos: ElencoParaOficializar[]): Prom
   await exigirAdmin();
   try {
     await atualizarCampeonato(await idDoCampeonatoDoAdmin(), (c) => {
+      // Sorteio já feito: oficializar de novo trocaria os jogadores e apagaria números,
+      // capitães e fotos (teste de 17/12/2026). Refazer não é mais possível por aqui.
+      if (c.sorteioOficializadoEm) {
+        throw new ErroRegra(
+          `O sorteio desta edição já foi feito e oficializado em ${formatarInstante(c.sorteioOficializadoEm)}. Oficializar de novo apagaria elencos, números, capitães e fotos, então não é permitido.`,
+        );
+      }
       if (c.partidas.some((p) => p.eventos.length > 0)) {
         throw new ErroRegra('O campeonato já tem súmulas preenchidas; o sorteio não pode mais ser oficializado.');
       }

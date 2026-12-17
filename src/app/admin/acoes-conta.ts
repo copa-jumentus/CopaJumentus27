@@ -12,6 +12,7 @@ import {
   autenticar,
   criarAdmin,
   desativarAdmin,
+  reativarAdmin,
   redefinirSenha,
   trocarSenha,
 } from '@/lib/repo/admins-repo';
@@ -99,6 +100,19 @@ export async function redefinirSenhaAcao(_anterior: EstadoGestao, f: FormData): 
     if (e instanceof ErroConta) return { erro: e.message };
     throw e;
   }
+}
+
+export async function reativarAdminAcao(f: FormData): Promise<void> {
+  await exigirAdmin();
+  let erro: string | null = null;
+  try {
+    await reativarAdmin(Number(texto(f, 'adminId')));
+  } catch (e) {
+    if (e instanceof ErroConta) erro = e.message;
+    else throw e;
+  }
+  revalidatePath('/admin/admins');
+  redirect(erro ? comParametro('/admin/admins', 'erro', erro) : '/admin/admins?ok=Conta%20reativada.');
 }
 
 export async function desativarAdminAcao(f: FormData): Promise<void> {

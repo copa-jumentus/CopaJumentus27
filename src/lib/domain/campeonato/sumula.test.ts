@@ -96,3 +96,44 @@ describe('cartões na súmula', () => {
     expect(p.golsMandante).toBe(2);
   });
 });
+
+describe('quem pode ter lance (teste de 17/12/2026)', () => {
+  it('expulso não marca gol nem dá assistência depois do vermelho', () => {
+    const c = campeonato();
+    const p = c.partidas.find((x) => x.numero === 1)!;
+    const j = `${p.mandanteId}1`;
+    lancarEvento(c, p.id, { id: 'v1', tipo: 'vermelho', jogadorId: j, minuto: 10 });
+    expect(() => lancarEvento(c, p.id, { id: 'g1', tipo: 'gol', jogadorId: j, minuto: 12 })).toThrow(/expulso/);
+    expect(() => lancarEvento(c, p.id, { id: 'g2', tipo: 'gol', jogadorId: j })).toThrow(/expulso/);
+    expect(() => lancarEvento(c, p.id, { id: 'g3', tipo: 'gol', jogadorId: `${p.mandanteId}2`, assistenciaId: j, minuto: 15 })).toThrow(/Assistência/);
+    expect(p.golsMandante).toBe(0);
+    // Correção de um lance anterior ao vermelho continua possível.
+    lancarEvento(c, p.id, { id: 'g4', tipo: 'gol', jogadorId: j, minuto: 5 });
+    expect(p.golsMandante).toBe(1);
+  });
+
+  it('suspenso pelo jogo anterior não tem lance', () => {
+    const c = campeonato();
+    const p1 = c.partidas.find((x) => x.numero === 1)!;
+    const time = p1.mandanteId!;
+    const j = `${time}1`;
+    lancarEvento(c, p1.id, { id: 'v1', tipo: 'vermelho', jogadorId: j, minuto: 10 });
+    p1.status = 'encerrada';
+    const ordem = c.partidas
+      .filter((x) => x.id !== p1.id && (x.mandanteId === time || x.visitanteId === time))
+      .sort((a, b) => (a.numero ?? 0) - (b.numero ?? 0));
+    const seguinte = ordem[0];
+    expect(seguinte).toBeDefined();
+    expect(() => lancarEvento(c, seguinte.id, { id: 'g1', tipo: 'gol', jogadorId: j })).toThrow(/suspenso/);
+  });
+
+  it('jogo encerrado: o mesário não lança, a súmula completa corrige', () => {
+    const c = campeonato();
+    const p = c.partidas.find((x) => x.numero === 1)!;
+    p.status = 'encerrada';
+    expect(() => lancarEvento(c, p.id, { id: 'g1', tipo: 'gol', jogadorId: `${p.mandanteId}1` })).toThrow(/encerrada/);
+    lancarEvento(c, p.id, { id: 'g2', tipo: 'gol', jogadorId: `${p.mandanteId}1` }, { correcao: true });
+    expect(p.golsMandante).toBe(1);
+    expect(p.status).toBe('encerrada');
+  });
+});

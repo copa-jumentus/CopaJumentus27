@@ -2,7 +2,7 @@
 // sessão ficam em src/lib/auth/; aqui só a leitura e a escrita, sempre com a
 // linha travada quando a escrita depende do estado atual.
 
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { banco, type Banco } from '@/lib/db/cliente';
 import { admin } from '@/lib/db/schema';
 import { ESTADO_LIMPO, aposFalha, estaBloqueado } from '@/lib/auth/bloqueio';
@@ -142,6 +142,13 @@ export async function redefinirSenha(adminId: number, db?: Banco): Promise<{ adm
     .returning();
   if (!conta) throw new ErroConta('Conta não encontrada.');
   return { admin: conta, senhaTemporaria };
+}
+
+/** Reativa uma conta desativada (volta com a mesma senha; sessões antigas continuam derrubadas). */
+export async function reativarAdmin(adminId: number, db?: Banco): Promise<void> {
+  const c = await conexao(db);
+  const [conta] = await c.update(admin).set({ ativo: true }).where(and(eq(admin.id, adminId), eq(admin.ativo, false))).returning({ id: admin.id });
+  if (!conta) throw new ErroConta('Conta não encontrada ou já ativa.');
 }
 
 /** Desativa a conta e derruba as sessões dela. Ninguém desativa a si mesmo nem o último admin ativo. */

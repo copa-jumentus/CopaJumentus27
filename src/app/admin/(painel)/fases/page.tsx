@@ -1,3 +1,4 @@
+import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { Aviso, Escudo, Secao } from '@/components/campeonato/ui';
 import { ZONA } from '@/components/campeonato/TabelaClassificacao';
 import { grupoEncerrado, indices } from '@/lib/campeonato/consultas';
@@ -69,18 +70,18 @@ function Conferencia({ c, fase }: { c: Campeonato; fase: Fase }) {
               <form action={conferirFaseAcao}>
                 <Volta />
                 <input type="hidden" name="faseId" value={fase.id} />
-                <button type="submit" className="btn-cta">
+                <BotaoEnviar className="btn-cta" confirmar="Toque de novo para confirmar">
                   <span>Confirmar classificação e liberar o mata-mata</span>
-                </button>
+                </BotaoEnviar>
               </form>
             )}
             {e.estado !== 'pendente' && (
               <form action={desfazerConferenciaAcao}>
                 <Volta />
                 <input type="hidden" name="faseId" value={fase.id} />
-                <button type="submit" className="btn-mini" data-perigo>
+                <BotaoEnviar perigo confirmar="Desfazer mesmo?">
                   Desfazer conferência
-                </button>
+                </BotaoEnviar>
               </form>
             )}
           </div>
@@ -191,9 +192,9 @@ export default async function Fases({ searchParams }: { searchParams: Promise<{ 
               <form action={excluirFase}>
                 <Volta />
                 <input type="hidden" name="faseId" value={fase.id} />
-                <button type="submit" className="btn-mini" data-perigo>
+                <BotaoEnviar perigo confirmar="Excluir fase?">
                   Excluir
-                </button>
+                </BotaoEnviar>
               </form>
             </div>
 

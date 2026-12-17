@@ -172,7 +172,8 @@ export function Navbar() {
 /** Rodapé: assinatura da Copa, atalhos e o Instagram oficial. */
 export function Rodape() {
   const pathname = usePathname();
-  if (SEM_MENU_PUBLICO.test(pathname)) return null;
+  // O telão vai em tela cheia na TV: o rodapé aparecia embaixo dele (teste de 17/12/2026).
+  if (SEM_MENU_PUBLICO.test(pathname) || /^\/telao(\/|$)/.test(pathname)) return null;
   return (
     <footer className="nao-imprimir mx-auto max-w-6xl px-4 pb-28 pt-10 md:pb-10">
       <div className="filete mb-5 w-full opacity-50" aria-hidden="true" />

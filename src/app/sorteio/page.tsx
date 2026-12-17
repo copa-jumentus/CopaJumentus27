@@ -4,7 +4,8 @@ import { EscudoPorNome, SeloCapitao } from '@/components/campeonato/ui';
 import { HudCard } from '@/components/HudCard';
 import { PoteInterativo, type InscritoDoPote } from '@/components/PoteInterativo';
 import { marcaPorNome } from '@/lib/campeonato/marcas';
-import { idDoCampeonatoDoAdmin } from '@/lib/campeonato/selecao';
+import { campeonatoDoAdmin } from '@/lib/campeonato/selecao';
+import { formatarInstante } from '@/lib/campeonato/consultas';
 import { NOME_COMPETICAO, SUBTITULO_COMPETICAO } from '@/lib/config';
 import type { Jogador } from '@/lib/domain/tipos';
 import { poteDeGoleiros, poteDeLinha } from '@/lib/domain/validacao';
@@ -15,9 +16,10 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Pote do sorteio — Copa Jumentus' };
 
 export default async function PaginaPote() {
-  const { jogadores, times, problemas, ignorados, origem } = await carregarCadastro(
-    await idDoCampeonatoDoAdmin(),
-  );
+  const campeonato = await campeonatoDoAdmin();
+  const { jogadores, times, problemas, ignorados, origem } = await carregarCadastro(campeonato.id);
+  // Sorteio já oficializado: a página avisa e não convida a sortear de novo.
+  const feitoEm = campeonato.sorteioOficializadoEm;
   // Sem estrelas no que vai para a página (nem nos dados do cliente).
   const semNivel = (j: Jogador): InscritoDoPote => ({ id: j.id, nome: j.nome, apelido: j.apelido, posicao: j.posicao });
   const pote = poteDeLinha(jogadores).map(semNivel);
@@ -75,13 +77,40 @@ export default async function PaginaPote() {
             linha, um por um, em ordem aleatória, sem mostrar estrelas.
           </p>
 
+          {feitoEm && (
+            <div role="status" data-testid="aviso-sorteio-feito" className="mx-auto mt-8 max-w-xl text-left">
+            <HudCard className="border-l-[3px] border-l-[var(--success)] px-5 py-4">
+              <p className="hud-label mb-1 text-[11px]" style={{ color: 'var(--success)' }}>
+                Sorteio feito
+              </p>
+              <p className="text-sm text-text-1 sm:text-base">
+                O sorteio desta edição já foi feito e oficializado em {formatarInstante(feitoEm)}. Os elencos oficiais estão em
+                Equipes. Rever a cerimônia não muda nada no campeonato.
+              </p>
+            </HudCard>
+            </div>
+          )}
+
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link href="/cerimonia" className="btn-cta">
-              <span>Iniciar sorteio</span>
-            </Link>
-            <Link href="/admin/inscricoes" className="btn-hud">
-              Gerenciar inscrições
-            </Link>
+            {feitoEm ? (
+              <>
+                <Link href="/admin/equipes" className="btn-cta">
+                  <span>Ver os elencos</span>
+                </Link>
+                <Link href="/cerimonia" className="btn-hud">
+                  Rever a cerimônia
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/cerimonia" className="btn-cta">
+                  <span>Iniciar sorteio</span>
+                </Link>
+                <Link href="/admin/inscricoes" className="btn-hud">
+                  Gerenciar inscrições
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </section>

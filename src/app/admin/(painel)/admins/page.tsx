@@ -3,7 +3,8 @@ import { Aviso, Secao } from '@/components/campeonato/ui';
 import { estaBloqueado } from '@/lib/auth/bloqueio';
 import { exigirAdmin } from '@/lib/auth/servidor';
 import { listarAdmins } from '@/lib/repo/admins-repo';
-import { desativarAdminAcao } from '../../acoes-conta';
+import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
+import { desativarAdminAcao, reativarAdminAcao } from '../../acoes-conta';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admins — Admin Copa Jumentus' };
@@ -54,12 +55,20 @@ export default async function Admins({ searchParams }: { searchParams: Promise<{
                     {c.id !== eu.id && (
                       <form action={desativarAdminAcao}>
                         <input type="hidden" name="adminId" value={c.id} />
-                        <button type="submit" className="btn-mini" data-perigo aria-label={`Desativar ${c.usuario}`}>
+                        <BotaoEnviar perigo rotulo={`Desativar ${c.usuario}`} confirmar={`Desativar ${c.usuario}?`}>
                           Desativar
-                        </button>
+                        </BotaoEnviar>
                       </form>
                     )}
                   </div>
+                )}
+                {!c.ativo && (
+                  <form action={reativarAdminAcao}>
+                    <input type="hidden" name="adminId" value={c.id} />
+                    <BotaoEnviar rotulo={`Reativar ${c.usuario}`} confirmar={`Reativar ${c.usuario}?`}>
+                      Reativar
+                    </BotaoEnviar>
+                  </form>
                 )}
               </li>
             );

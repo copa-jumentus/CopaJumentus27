@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { Aviso, Escudo, Numero, Secao } from '@/components/campeonato/ui';
 import { formatarReais } from '@/lib/campeonato/consultas';
 import { campeonatoDoAdmin } from '@/lib/campeonato/selecao';
@@ -54,9 +55,10 @@ export default async function Pagamentos({ searchParams }: { searchParams: Promi
                   <form action={alternarPagamento}>
                     <input type="hidden" name="volta" value={filtro ? `${VOLTA}?filtro=${filtro}` : VOLTA} />
                     <input type="hidden" name="jogadorId" value={j.id} />
-                    <button type="submit" className="btn-mini w-28" aria-pressed={j.pago}>
+                    {/* Desmarcar um pagamento pede um segundo toque; marcar como pago vai direto. */}
+                    <BotaoEnviar className="btn-mini w-28" pressionado={j.pago} confirmar={j.pago ? 'Desmarcar?' : undefined} rotulo={`${j.nome}: ${j.pago ? 'pago' : 'pendente'}`}>
                       {j.pago ? 'Pago' : 'Pendente'}
-                    </button>
+                    </BotaoEnviar>
                   </form>
                 </li>
               ))}

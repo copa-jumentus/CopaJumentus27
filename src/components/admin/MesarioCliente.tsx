@@ -13,8 +13,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lerEstadoMesario, operarMesario } from '@/app/admin/acoes-mesario';
 import { ehAcaoDesatualizada } from '@/lib/atualizacao';
 import {
+  cartoesDosLances,
   comPendentes,
   completarOperacao,
+  type CartoesDoJogador,
   faltaDecidirPenaltis,
   lerCronometro,
   type PedidoMesario,
@@ -133,6 +135,7 @@ export function MesarioCliente(props: Props) {
         if (resposta.ok) {
           receber(resposta.estado, enviadoEm);
           setAviso(resposta.mensagem);
+          setErros([]);
         } else {
           setErros((es) => [...es.slice(-3), resposta.erro]);
           if (resposta.estado) receber(resposta.estado, enviadoEm);
@@ -205,6 +208,13 @@ export function MesarioCliente(props: Props) {
     };
   }, []);
 
+  // Erro some sozinho depois de um tempo (antes ficava preso até tocar em "Entendi").
+  useEffect(() => {
+    if (erros.length === 0) return;
+    const id = window.setTimeout(() => setErros([]), 10_000);
+    return () => window.clearTimeout(id);
+  }, [erros]);
+
   useEffect(() => {
     if (!aviso) return;
     const id = window.setTimeout(() => setAviso(undefined), 3500);
@@ -225,6 +235,8 @@ export function MesarioCliente(props: Props) {
   const estado = useMemo(() => comPendentes(base, daPartida.map((i) => i.op), jogadores), [base, daPartida, jogadores]);
   const leitura = lerCronometro(estado, agora + desvio.current);
   const encerrada = estado.status === 'encerrada';
+  const cartoes = useMemo(() => cartoesDosLances(estado.lances), [estado.lances]);
+  const temPenaltis = estado.penaltisMandante !== undefined && estado.penaltisVisitante !== undefined && (estado.penaltisMandante > 0 || estado.penaltisVisitante > 0);
 
   const relogio = (acao: AcaoRelogio, tempo: 1 | 2) => enfileirar({ tipo: 'relogio', acao, tempo });
   const semVencedor = faltaDecidirPenaltis(estado, mataMata);
@@ -281,6 +293,11 @@ export function MesarioCliente(props: Props) {
             {estado.golsMandante}
             <span className="mx-2 text-4xl text-text-3">:</span>
             {estado.golsVisitante}
+            {temPenaltis && (
+              <span className="mt-1 block text-base text-text-2" data-testid="placar-penaltis">
+                pênaltis {estado.penaltisMandante}:{estado.penaltisVisitante}
+              </span>
+            )}
           </p>
           <Time lado={visitante} direita />
         </section>
@@ -364,7 +381,7 @@ export function MesarioCliente(props: Props) {
             )}
           </p>
         ) : (
-          <Lancador jogadores={jogadores} goleiros={goleiros} mandante={mandante} visitante={visitante} minuto={leitura.minuto} lancar={enfileirar} />
+          <Lancador jogadores={jogadores} cartoes={cartoes} goleiros={goleiros} mandante={mandante} visitante={visitante} minuto={leitura.minuto} lancar={enfileirar} />
         )}
 
         {/* Lances */}
@@ -472,7 +489,8 @@ function ControlesRelogio({
       </button>
     );
 
-  if (encerrada) return <p className="text-sm text-text-2">Jogo encerrado.</p>;
+  // O aviso de jogo encerrado já aparece logo abaixo, no lugar do lançamento.
+  if (encerrada) return null;
   switch (fase) {
     case 'antes':
       return (
@@ -507,6 +525,7 @@ function ControlesRelogio({
 
 function Lancador({
   jogadores,
+  cartoes,
   goleiros,
   mandante,
   visitante,
@@ -514,6 +533,7 @@ function Lancador({
   lancar,
 }: {
   jogadores: JogadorMesario[];
+  cartoes: Map<string, CartoesDoJogador>;
   goleiros: Props['goleiros'];
   mandante: LadoMesario;
   visitante: LadoMesario;
@@ -555,7 +575,7 @@ function Lancador({
                 <span>Sem assistência</span>
               </button>
               {companheiros.map((j) => (
-                <BotaoJogador key={j.id} jogador={j} onClick={() => enviar('gol', j.id)} />
+                <BotaoJogador key={j.id} jogador={j} cartoes={cartoes.get(j.id)} onClick={() => enviar('gol', j.id)} />
               ))}
             </div>
           </>
@@ -589,7 +609,7 @@ function Lancador({
               .filter((j) => j.lado === lado)
               .map((j) => (
                 <li key={j.id}>
-                  <BotaoJogador jogador={j} onClick={() => setJogadorId(j.id)} />
+                  <BotaoJogador jogador={j} cartoes={cartoes.get(j.id)} onClick={() => setJogadorId(j.id)} />
                 </li>
               ))}
           </ul>
@@ -599,19 +619,34 @@ function Lancador({
   );
 }
 
-function BotaoJogador({ jogador, onClick }: { jogador: JogadorMesario; onClick: () => void }) {
+function BotaoJogador({ jogador, cartoes, onClick }: { jogador: JogadorMesario; cartoes?: CartoesDoJogador; onClick: () => void }) {
+  // Suspenso ou expulso neste jogo não pode ter lance: o botão fica apagado (o servidor também recusa).
+  const fora = jogador.suspenso || cartoes?.expulso === true;
+  const motivo = jogador.suspenso ? 'Suspenso' : cartoes?.expulso ? 'Expulso' : undefined;
   return (
-    <button type="button" onClick={onClick} className="btn-mini flex !min-h-12 w-full items-center gap-2 text-left">
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={fora}
+      aria-label={motivo ? `${jogador.nome}, ${motivo.toLowerCase()}: não pode ter lance` : undefined}
+      className="btn-mini flex !min-h-12 w-full items-center gap-2 text-left disabled:opacity-45"
+    >
       <span className="numero w-6 shrink-0 text-center text-lg text-text-3">{jogador.numero ?? ''}</span>
-      <span className="min-w-0 flex-1 truncate text-[15px]">{jogador.nome}</span>
+      <span className={`min-w-0 flex-1 truncate text-[15px] ${fora ? 'line-through' : ''}`}>{jogador.nome}</span>
       {jogador.goleiro && <span className="hud-label !text-[10px]">GOL</span>}
-      {jogador.suspenso && (
+      {!cartoes?.expulso && cartoes && cartoes.amarelos > 0 && <MarcaCartao cor="#F2CB57" rotulo="Amarelo" />}
+      {cartoes?.expulso && <MarcaCartao cor="#E4002B" rotulo="Vermelho" />}
+      {motivo && (
         <span className="hud-label !text-[10px]" style={{ color: 'var(--error)' }}>
-          Suspenso
+          {motivo}
         </span>
       )}
     </button>
   );
+}
+
+function MarcaCartao({ cor, rotulo }: { cor: string; rotulo: string }) {
+  return <span role="img" aria-label={rotulo} className="inline-block h-[16px] w-[11px] shrink-0 rounded-[2px]" style={{ background: cor, transform: 'rotate(8deg)' }} />;
 }
 
 function LinhaLance({

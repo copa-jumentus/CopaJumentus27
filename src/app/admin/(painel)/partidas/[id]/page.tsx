@@ -1,6 +1,7 @@
 import { numeroNaCamisa } from '@/lib/domain/campeonato/nomes';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { BotaoEnviar } from '@/components/admin/BotaoEnviar';
 import { BotaoRemoverEvento, LancadorEventos } from '@/components/admin/LancadorEventos';
 import { Sumula } from '@/components/campeonato/Sumula';
 import { Aviso, Escudo, Secao, SeloStatus } from '@/components/campeonato/ui';
@@ -55,9 +56,13 @@ export default async function ControlePartida({
           <input type="hidden" name="lado" value={lado} />
           <input type="hidden" name="delta" value={delta} />
           {penaltis && <input type="hidden" name="penaltis" value="1" />}
-          <button type="submit" className="btn-mini !min-h-11 !min-w-11 text-lg" aria-label={`${delta > 0 ? 'Somar' : 'Tirar'} ${penaltis ? 'pênalti' : 'gol'} do ${lado}`}>
+          <BotaoEnviar
+            className="btn-mini !min-h-11 !min-w-11 text-lg"
+            rotulo={`${delta > 0 ? 'Somar' : 'Tirar'} ${penaltis ? 'pênalti' : 'gol'} do ${lado}`}
+            confirmar={delta < 0 ? (penaltis ? 'Tirar pênalti?' : 'Tirar gol?') : undefined}
+          >
             {delta > 0 ? '+' : '−'}
-          </button>
+          </BotaoEnviar>
         </form>
       ))}
     </div>
@@ -121,14 +126,19 @@ export default async function ControlePartida({
               <input type="hidden" name="volta" value={volta} />
               <input type="hidden" name="partidaId" value={p.id} />
               <input type="hidden" name="status" value={s} />
-              <button type="submit" className="btn-mini" aria-pressed={p.status === s}>
+              <BotaoEnviar
+                pressionado={p.status === s}
+                // Reabrir um jogo encerrado faz o site voltar a mostrá-lo ao vivo: pede confirmação.
+                confirmar={p.status === 'encerrada' && s !== 'encerrada' ? `Reabrir como ${rotulo.toLowerCase()}?` : undefined}
+              >
                 {rotulo}
-              </button>
+              </BotaoEnviar>
             </form>
           ))}
         </div>
         <p className="mt-3 text-center text-xs text-text-3">
           Gol registrado na súmula já soma no placar. Use + e − só para gols sem autor.
+          {p.status === 'encerrada' && ' Jogo encerrado: dá para corrigir lances e placar aqui mesmo, sem reabrir.'}
           {ehMataMata && ' Jogo eliminatório empatado só encerra com placar de pênaltis.'}
         </p>
       </section>
@@ -251,7 +261,19 @@ function FormEvento({
           partidaId={partidaId}
           volta={volta}
           goleiroId={goleiro}
-          jogadores={jogadores.map((j) => ({ id: j.id, nome: nomeDoJogador(j), numero: numeroNaCamisa(j), goleiro: j.posicao === 'GOL', suspenso: suspensos.has(j.id) }))}
+          jogadores={jogadores.map((j) => {
+            const amarelos = partida.eventos.filter((e) => e.jogadorId === j.id && e.tipo === 'amarelo').length;
+            const vermelho = partida.eventos.some((e) => e.jogadorId === j.id && e.tipo === 'vermelho');
+            return {
+              id: j.id,
+              nome: nomeDoJogador(j),
+              numero: numeroNaCamisa(j),
+              goleiro: j.posicao === 'GOL',
+              suspenso: suspensos.has(j.id),
+              amarelos,
+              expulso: vermelho || amarelos >= 2,
+            };
+          })}
         />
       )}
     </Secao>

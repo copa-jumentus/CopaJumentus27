@@ -16,7 +16,17 @@ export async function idDoCampeonatoDoAdmin(): Promise<number> {
   const lista = await listarCampeonatos();
   const escolhido = Number((await cookies()).get(COOKIE_CAMPEONATO)?.value);
   if (lista.some((c) => c.id === escolhido)) return escolhido;
-  return (escolherAtual(lista) ?? lista[0]).id;
+  return atualDaLista(lista).id;
+}
+
+/**
+ * O mesmo "atual" do site público: pela ordem das edições (mais recente primeiro),
+ * não pela ordem de criação. Sem isso, quando a edição atual vira Encerrada, o admin
+ * e o mesário pulavam para uma edição antiga criada depois (achado do teste de 17/12/2026).
+ */
+function atualDaLista(lista: readonly ResumoCampeonato[]): ResumoCampeonato {
+  const ordenada = ordenarEdicoes(lista);
+  return escolherAtual(ordenada) ?? ordenada[0];
 }
 
 export async function campeonatoDoAdmin(): Promise<Campeonato> {
@@ -29,8 +39,7 @@ export async function campeonatoDoAdmin(): Promise<Campeonato> {
  */
 export async function idDoCampeonatoDoMesario(papel: 'admin' | 'mesario'): Promise<number> {
   if (papel === 'admin') return idDoCampeonatoDoAdmin();
-  const lista = await listarCampeonatos();
-  return (escolherAtual(lista) ?? lista[0]).id;
+  return atualDaLista(await listarCampeonatos()).id;
 }
 
 export async function edicoesPublicas(): Promise<ResumoCampeonato[]> {

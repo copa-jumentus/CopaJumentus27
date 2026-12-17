@@ -119,7 +119,10 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       >
         {proximas.length === 0 ? (
           a.terminou ? (
-            <Vazio texto="Todos os jogos foram encerrados." detalhe="Quando quiser, marque o campeonato como encerrado em Campeonato." />
+            <Vazio
+              texto="Todos os jogos foram encerrados."
+              detalhe={c.status === 'encerrado' ? 'O campeonato já está marcado como encerrado.' : 'Quando quiser, marque o campeonato como encerrado em Dados e regras.'}
+            />
           ) : (
             <Vazio texto="Nenhuma partida pendente." detalhe="Crie as partidas em Fases e grupos ou em Partidas." />
           )

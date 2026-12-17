@@ -60,7 +60,7 @@ function IconeItem({ nome }: { nome: IconeAdmin }) {
 
 function Lista({ itens, aoEscolher }: { itens: readonly ItemAdmin[]; aoEscolher?: () => void }) {
   const pathname = usePathname();
-  const ativo = (href: string) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
+  const ativo = (href: string) => (href === '/admin' ? pathname === '/admin' : pathname === href || pathname.startsWith(`${href}/`));
   return (
     <ul className="space-y-0.5">
       {itens.map((i) => {

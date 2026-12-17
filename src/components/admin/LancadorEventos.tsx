@@ -16,6 +16,14 @@ export interface JogadorLancador {
   numero?: string;
   goleiro: boolean;
   suspenso: boolean;
+  /** Cartões neste jogo (marca no botão). */
+  amarelos?: number;
+  /** Vermelho neste jogo: só aceita lance com minuto antes do vermelho (correção). */
+  expulso?: boolean;
+}
+
+function Cartao({ cor, rotulo }: { cor: string; rotulo: string }) {
+  return <span role="img" aria-label={rotulo} className="inline-block h-[16px] w-[11px] shrink-0 rounded-[2px]" style={{ background: cor, transform: 'rotate(8deg)' }} />;
 }
 
 const EVENTOS: Array<{ tipo: TipoEvento; rotulo: string; cor?: string; so?: 'goleiro' }> = [
@@ -106,12 +114,16 @@ export function LancadorEventos({
               <button
                 type="button"
                 onClick={() => setJogadorId(j.id)}
-                className="btn-mini !min-h-[3rem] w-full !justify-start gap-2 !normal-case !tracking-normal"
-                style={j.suspenso ? { borderColor: 'var(--vermelho)' } : undefined}
+                // Suspenso não joga esta partida: o servidor recusa qualquer lance dele.
+                disabled={j.suspenso}
+                className="btn-mini !min-h-[3rem] w-full !justify-start gap-2 !normal-case !tracking-normal disabled:opacity-45"
+                style={j.suspenso || j.expulso ? { borderColor: 'var(--vermelho)' } : undefined}
               >
                 <span className="numero w-7 text-left text-xl text-[var(--accent)]">{j.numero ?? '·'}</span>
-                <span className="min-w-0 flex-1 truncate text-left">{j.nome}</span>
+                <span className={`min-w-0 flex-1 truncate text-left ${j.suspenso ? 'line-through' : ''}`}>{j.nome}</span>
                 {j.goleiro && <span className="hud-label !text-[11px]">GOL</span>}
+                {!j.expulso && (j.amarelos ?? 0) > 0 && <Cartao cor="#F2CB57" rotulo="Amarelo" />}
+                {j.expulso && <Cartao cor="#E4002B" rotulo="Vermelho" />}
                 {j.suspenso && <span className="hud-label !text-[11px] text-[var(--error-text)]">Susp.</span>}
               </button>
             </li>
@@ -124,6 +136,9 @@ export function LancadorEventos({
           <p className="mb-3 text-base font-semibold text-text-1">
             {nomeCurto(jogador)}
             {jogador.suspenso && <span className="ml-2 text-sm text-[var(--error-text)]">está suspenso neste jogo</span>}
+            {jogador.expulso && (
+              <span className="ml-2 text-sm text-[var(--error-text)]">foi expulso: só entra lance com minuto antes do vermelho</span>
+            )}
           </p>
           <label className="mb-3 flex items-center gap-2 text-sm text-text-2">
             <span className="rotulo-campo !mb-0">Minuto (opcional)</span>
@@ -175,7 +190,7 @@ export function LancadorEventos({
               </button>
             </li>
             {jogadores
-              .filter((j) => j.id !== jogador.id)
+              .filter((j) => j.id !== jogador.id && !j.suspenso)
               .map((j) => (
                 <li key={j.id}>
                   <button
