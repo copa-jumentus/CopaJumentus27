@@ -23,28 +23,31 @@ export function ContagemRegressiva({ alvo, agoraServidor, legenda }: { alvo: str
   }, []);
   const falta = fim - agora;
   const { dias, horas, minutos, segundos } = partes(falta);
-  const blocos: [number | string, string][] =
-    dias > 0
-      ? [
-          [dias, dias === 1 ? 'dia' : 'dias'],
-          [dois(horas), 'horas'],
-          [dois(minutos), 'min'],
-        ]
-      : [
-          [dois(horas), 'horas'],
-          [dois(minutos), 'min'],
-          [dois(segundos), 'seg'],
-        ];
+  // Cronômetro em tempo real (pedido do operador em 17/12/2026): dias, horas, minutos e segundos.
+  const blocos: [string, string][] = [
+    [String(dias), dias === 1 ? 'dia' : 'dias'],
+    [dois(horas), 'horas'],
+    [dois(minutos), 'min'],
+    [dois(segundos), 'seg'],
+  ];
 
   return (
     <section className="hud-card hud-clip modulo relative px-4 py-5 sm:px-6" aria-label="Contagem regressiva">
-      <p className="hud-label !text-[12px]">{falta > 0 ? (dias > 0 ? (dias === 1 ? 'Falta' : 'Faltam') : 'É hoje! Faltam') : 'É hoje'}</p>
+      <p className="hud-label !text-[12px]">{falta > 0 ? (dias > 0 ? 'Faltam' : 'É hoje! Faltam') : 'É hoje'}</p>
       {falta > 0 ? (
-        <div className="mt-1 flex flex-wrap items-end gap-x-4 gap-y-2 sm:gap-x-6" role="timer" aria-live="off">
-          {blocos.map(([valor, rotulo]) => (
-            <div key={rotulo} className="flex items-baseline gap-1.5">
-              <span className="numero text-5xl leading-none text-text-1 sm:text-7xl">{valor}</span>
-              <span className="font-mono text-base font-bold uppercase tracking-wider text-text-2">{rotulo}</span>
+        <div className="mt-2 grid grid-cols-4 gap-2 sm:flex sm:gap-3" role="timer" aria-live="off">
+          {blocos.map(([valor, rotulo], i) => (
+            <div key={rotulo} className="flex items-center gap-2 sm:gap-3">
+              <div className="flex min-w-0 flex-1 flex-col items-center bg-[var(--surface2)] px-2 py-2 sm:min-w-[7.5rem] sm:px-4 sm:py-3">
+                <span
+                  className="numero text-4xl leading-none tabular-nums sm:text-7xl"
+                  style={{ color: i === 3 ? 'var(--accent)' : 'var(--text1)' }}
+                >
+                  {valor}
+                </span>
+                <span className="hud-label mt-1 !text-[11px] sm:!text-[12px]">{rotulo}</span>
+              </div>
+              {i < 3 && <span className="numero hidden text-5xl text-text-3 sm:inline" aria-hidden="true">:</span>}
             </div>
           ))}
         </div>
