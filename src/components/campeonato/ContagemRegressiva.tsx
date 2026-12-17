@@ -9,6 +9,9 @@ function partes(ms: number) {
 
 const dois = (n: number) => String(n).padStart(2, '0');
 
+/** Data (AAAA-MM-DD) de um instante no horário de Brasília. */
+const diaEmBrasilia = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
 /**
  * Contagem regressiva até o primeiro jogo (pedido do operador em 17/12/2026).
  * `alvo` é ISO com fuso; `agoraServidor` evita piscar um número errado antes da hidratação.
@@ -23,6 +26,8 @@ export function ContagemRegressiva({ alvo, agoraServidor, legenda }: { alvo: str
   }, []);
   const falta = fim - agora;
   const { dias, horas, minutos, segundos } = partes(falta);
+  // "É hoje" pela data do calendário em Brasília, não por faltar menos de 24 h (ajuste de 17/12/2026).
+  const ehHoje = diaEmBrasilia(agora) === diaEmBrasilia(fim);
   // Cronômetro em tempo real (pedido do operador em 17/12/2026): dias, horas, minutos e segundos.
   const blocos: [string, string][] = [
     [String(dias), dias === 1 ? 'dia' : 'dias'],
@@ -32,10 +37,11 @@ export function ContagemRegressiva({ alvo, agoraServidor, legenda }: { alvo: str
   ];
 
   return (
-    <section className="hud-card hud-clip modulo relative px-4 py-5 sm:px-6" aria-label="Contagem regressiva">
-      <p className="hud-label !text-[12px]">{falta > 0 ? (dias > 0 ? 'Faltam' : 'É hoje! Faltam') : 'É hoje'}</p>
+    // Centralizada (pedido do operador em 17/12/2026).
+    <section className="hud-card hud-clip modulo relative px-4 py-5 text-center sm:px-6" aria-label="Contagem regressiva">
+      <p className="hud-label !text-[12px]">{falta > 0 ? (ehHoje ? 'É hoje! Faltam' : 'Faltam') : 'É hoje'}</p>
       {falta > 0 ? (
-        <div className="mt-2 grid grid-cols-4 gap-2 sm:flex sm:gap-3" role="timer" aria-live="off">
+        <div className="mx-auto mt-2 grid max-w-md grid-cols-4 gap-2 sm:flex sm:max-w-none sm:justify-center sm:gap-3" role="timer" aria-live="off">
           {blocos.map(([valor, rotulo], i) => (
             <div key={rotulo} className="flex items-center gap-2 sm:gap-3">
               <div className="flex min-w-0 flex-1 flex-col items-center bg-[var(--surface2)] px-2 py-2 sm:min-w-[7.5rem] sm:px-4 sm:py-3">

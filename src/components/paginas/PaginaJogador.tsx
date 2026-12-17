@@ -38,9 +38,9 @@ function Lance({ l }: { l: LanceDoJogador }) {
   );
 }
 
-function Indicador({ valor, rotulo, destaque }: { valor: string | number; rotulo: string; destaque?: boolean }) {
+function Indicador({ valor, rotulo, destaque, className = '' }: { valor: string | number; rotulo: string; destaque?: boolean; className?: string }) {
   return (
-    <div className="hud-card px-3 py-3 text-center">
+    <div className={`hud-card px-3 py-3 text-center ${className}`}>
       <p className="numero text-4xl" style={{ color: valor === 0 ? 'var(--text3)' : destaque ? 'var(--accent)' : 'var(--text1)' }}>
         {valor}
       </p>
@@ -138,7 +138,8 @@ export function PaginaJogador({ c, base, id }: { c: Campeonato; base: string; id
               <Indicador valor={s.assistencias} rotulo="Assistências" destaque />
               <Indicador valor={s.amarelos} rotulo="Amarelos" />
               <Indicador valor={s.vermelhos} rotulo="Vermelhos" />
-              <Indicador valor={r.jogosDoTime} rotulo="Jogos do time" />
+              {/* No celular (2 colunas), o 5º número ocupa a linha inteira em vez de ficar sozinho (ajuste de 17/12/2026). */}
+              <Indicador valor={r.jogosDoTime} rotulo="Jogos do time" className="col-span-2 sm:col-span-1" />
             </>
           )}
         </section>

@@ -44,8 +44,8 @@ export function chaveDeNome(nome: string): string {
 export function montarHallDaFama(edicoes: readonly Campeonato[]): HallDaFama {
   const campeoes: CampeaoDaEdicao[] = [];
   const porChave = new Map<string, JogadorDoHall & { vistas: Set<number> }>();
-  const registro = (nome: string, edicaoId: number) => {
-    const chave = chaveDeNome(nome);
+  const registro = (nome: string, edicaoId: number, chaveFixa?: string) => {
+    const chave = chaveFixa ?? chaveDeNome(nome);
     if (!chave) return undefined;
     let j = porChave.get(chave);
     if (!j) {
@@ -73,27 +73,39 @@ export function montarHallDaFama(edicoes: readonly Campeonato[]): HallDaFama {
       });
     }
 
-    const nomeDe = new Map(c.jogadores.map((j) => [j.id, nomeDoJogador(j)]));
+    // Edição que ainda não começou (nenhum jogo saiu de "agendada") não conta: o
+    // elenco inscrito ainda não disputou nada (ajuste de 17/12/2026).
+    if (c.status !== 'encerrado' && !c.partidas.some((p) => p.status !== 'agendada')) continue;
+
+    // Xarás na mesma edição (dois "RAFAEL" em times diferentes) são pessoas diferentes:
+    // cada um ganha a sigla do time no nome e uma chave própria (ajuste de 17/12/2026).
+    const sigla = new Map(c.equipes.map((e) => [e.id, e.sigla]));
+    const repeticoes = new Map<string, number>();
     for (const j of c.jogadores) {
-      const h = registro(nomeDe.get(j.id)!, c.id);
-      if (h && campeao && j.equipeId === campeao.id) h.titulos += 1;
+      const k = chaveDeNome(nomeDoJogador(j));
+      repeticoes.set(k, (repeticoes.get(k) ?? 0) + 1);
     }
-    // Gols e assistências: das súmulas; sem súmulas, do ranking lançado à mão da edição antiga.
+    const doJogador = new Map<string, JogadorDoHall & { vistas: Set<number> }>();
+    for (const j of c.jogadores) {
+      const nome = nomeDoJogador(j);
+      const k = chaveDeNome(nome);
+      const xara = (repeticoes.get(k) ?? 0) > 1;
+      const s = sigla.get(j.equipeId) ?? '';
+      const h = xara ? registro(`${nome} (${s})`, c.id, `${k} ${chaveDeNome(s)}`) : registro(nome, c.id);
+      if (!h) continue;
+      doJogador.set(j.id, h);
+      if (campeao && j.equipeId === campeao.id) h.titulos += 1;
+    }
+    // Gols e assistências: das súmulas (pelo jogador); sem súmulas, do ranking lançado à mão da edição antiga (pelo nome).
     const temSumula = c.partidas.some((p) => p.eventos.length > 0);
     const gols = temSumula
-      ? artilharia(c.partidas).map((i) => ({ nome: nomeDe.get(i.jogadorId), valor: i.valor }))
-      : (c.historico?.artilharia ?? []).map((l) => ({ nome: l.jogador, valor: l.valor }));
+      ? artilharia(c.partidas).map((i) => ({ h: doJogador.get(i.jogadorId), valor: i.valor }))
+      : (c.historico?.artilharia ?? []).map((l) => ({ h: registro(l.jogador, c.id), valor: l.valor }));
     const assist = temSumula
-      ? assistencias(c.partidas).map((i) => ({ nome: nomeDe.get(i.jogadorId), valor: i.valor }))
-      : (c.historico?.assistencias ?? []).map((l) => ({ nome: l.jogador, valor: l.valor }));
-    for (const g of gols) {
-      const h = g.nome ? registro(g.nome, c.id) : undefined;
-      if (h) h.gols += g.valor;
-    }
-    for (const a of assist) {
-      const h = a.nome ? registro(a.nome, c.id) : undefined;
-      if (h) h.assistencias += a.valor;
-    }
+      ? assistencias(c.partidas).map((i) => ({ h: doJogador.get(i.jogadorId), valor: i.valor }))
+      : (c.historico?.assistencias ?? []).map((l) => ({ h: registro(l.jogador, c.id), valor: l.valor }));
+    for (const g of gols) if (g.h) g.h.gols += g.valor;
+    for (const a of assist) if (a.h) a.h.assistencias += a.valor;
   }
 
   const jogadores = [...porChave.values()].map(({ vistas: _vistas, ...j }) => j);
