@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AbasRankings } from '@/components/campeonato/AbasRankings';
+import { ListaAnimada } from '@/components/campeonato/Movimento';
 import { Premiacao } from '@/components/campeonato/Premiacao';
 import { Cabecalho, Cartao, Escudo, Secao, Vazio } from '@/components/campeonato/ui';
 import { fundoVisivel } from '@/lib/campeonato/cores';
@@ -117,7 +118,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
           </div>
         ) : null}
 
-        <ol className="divide-y divide-[var(--panel-stroke)]">
+        <ListaAnimada className="divide-y divide-[var(--panel-stroke)]">
           {(destacarLider ? resto : itens.slice(0, 10)).map((it, idx) => {
             const pos = posicoes[destacarLider ? idx + 1 : idx];
             return (
@@ -135,7 +136,7 @@ export function PaginaRankings({ c, base, fase }: { c: Campeonato; base: string;
               </li>
             );
           })}
-        </ol>
+        </ListaAnimada>
       </div>
     );
   };

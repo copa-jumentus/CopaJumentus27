@@ -6,6 +6,7 @@ import { AvisoEdicaoSemJogos, Cabecalho, Vazio, edicaoSemJogos } from '@/compone
 import { grupoEncerrado, indices, partidasDaFase } from '@/lib/campeonato/consultas';
 import { projecaoMataMata } from '@/lib/domain/campeonato/andamento';
 import { calcularClassificacao } from '@/lib/domain/campeonato/classificacao';
+import { variacaoDePosicao } from '@/lib/domain/campeonato/variacao';
 import type { Campeonato } from '@/lib/domain/campeonato/tipos';
 
 export function PaginaClassificacao({ c, base }: { c: Campeonato; base: string }) {
@@ -53,6 +54,13 @@ export function PaginaClassificacao({ c, base }: { c: Campeonato; base: string }
                       zonas={fase.zonas}
                       encerrado={grupoEncerrado(c, g.id)}
                       semJogos={!partidas.some((p) => p.grupoId === g.id && p.status === 'encerrada')}
+                      variacao={variacaoDePosicao(
+                        g.equipeIds,
+                        partidas.filter((p) => p.grupoId === g.id),
+                        c.pontuacao,
+                        c.criterios,
+                        { desempates: fase.desempates },
+                      )}
                       linhas={calcularClassificacao(
                         g.equipeIds,
                         partidas.filter((p) => p.grupoId === g.id),

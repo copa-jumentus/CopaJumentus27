@@ -1,5 +1,6 @@
 import type { LinhaClassificada } from '@/lib/domain/campeonato/classificacao';
 import type { Equipe, TipoZona, Zona } from '@/lib/domain/campeonato/tipos';
+import { CorpoAnimado } from './Movimento';
 import { Escudo } from './ui';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   encerrado?: boolean;
   /** Nenhum jogo encerrado: sem posição nem zona, para a ordem inicial não parecer classificação. */
   semJogos?: boolean;
+  /** Posições ganhas (+) ou perdidas (−) com o último jogo encerrado (variacao.ts). */
+  variacao?: Map<string, number>;
 }
 
 /** [campo, sigla, nome, aparece no celular]. No celular ficam PTS, J e SG, com o nome inteiro e sem rolagem lateral. */
@@ -39,8 +42,10 @@ function zonaDa(posicao: number, zonas?: Zona[]): TipoZona | undefined {
   return zonas?.find((z) => posicao >= z.de && posicao <= z.ate)?.zona;
 }
 
-export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado = false, semJogos = false }: Props) {
+export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado = false, semJogos = false, variacao }: Props) {
   const temEmpate = encerrado && linhas.some((l) => l.empatada);
+  // A coluna só alarga quando há seta de posição, para não apertar os nomes à toa no celular.
+  const temSeta = !semJogos && (variacao?.size ?? 0) > 0;
   return (
     <div className="hud-card hud-clip modulo imprimivel relative px-3 pb-5 pt-0 sm:px-4">
       {titulo && (
@@ -54,7 +59,7 @@ export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado 
       <table className="w-full table-fixed border-collapse text-sm sm:table-auto">
         <thead>
           <tr className="hud-label !text-[12px] text-text-2">
-            <th className="w-11 py-2 pl-2 text-left sm:w-14">Pos</th>
+            <th className={`${temSeta ? 'w-[4.25rem] sm:w-20' : 'w-11 sm:w-14'} py-2 pl-2 text-left`}>Pos</th>
             <th className="py-2 text-left">Equipe</th>
             {COLUNAS.map(([, rotulo, titulo, celular]) => (
               <th key={rotulo} className={`w-9 py-2 text-center sm:w-11 ${so(celular)}`} title={titulo}>
@@ -65,7 +70,7 @@ export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado 
             ))}
           </tr>
         </thead>
-        <tbody>
+        <CorpoAnimado>
           {linhas.map((l, i) => {
             const e = equipes.get(l.equipeId);
             // Com o grupo em andamento, a ordem é a da tabela; dividir posição só no fim.
@@ -74,23 +79,34 @@ export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado 
             const zona = semJogos ? undefined : zonaDa(posicao, zonas);
             // Linha de corte (como na MLS) onde a zona muda.
             const corte = !semJogos && i > 0 && zona !== zonaDa(encerrado ? linhas[i - 1].posicao : i, zonas);
+            const mudou = semJogos ? 0 : (variacao?.get(l.equipeId) ?? 0);
             return (
               <tr
                 key={l.equipeId}
-                className={corte ? 'border-t-2 border-dashed' : 'border-t border-hud'}
+                data-mudou={mudou > 0 ? 'subiu' : mudou < 0 ? 'desceu' : undefined}
+                className={`${corte ? 'border-t-2 border-dashed' : 'border-t border-hud'}${mudou ? ' mudou-posicao' : ''}`}
                 style={{ background: zona ? ZONA[zona].fundo : undefined, borderTopColor: corte ? 'var(--border-visible)' : undefined }}
               >
                 <td className="relative py-2.5 pl-2">
                   {zona && (
                     <span className="absolute inset-y-0 left-0 w-[6px]" style={{ background: ZONA[zona].cor }} aria-hidden="true" />
                   )}
-                  {/* Posição em quadrado neutro: a cor da linha é a zona, a cor do time fica no escudo. */}
-                  <span
-                    className="numero inline-flex h-8 w-8 items-center justify-center bg-[var(--surface3)] text-lg text-text-1"
-                    title={empatada ? 'Empate em todos os critérios: aguardando decisão da organização' : zona ? ZONA[zona].rotulo : undefined}
-                  >
-                    {semJogos ? '—' : posicao}
-                    {empatada ? '=' : ''}
+                  <span className="inline-flex items-center gap-1">
+                    {/* Posição em quadrado neutro: a cor da linha é a zona, a cor do time fica no escudo. */}
+                    <span
+                      className="numero inline-flex h-8 w-8 items-center justify-center bg-[var(--surface3)] text-lg text-text-1"
+                      title={empatada ? 'Empate em todos os critérios: aguardando decisão da organização' : zona ? ZONA[zona].rotulo : undefined}
+                    >
+                      {semJogos ? '—' : posicao}
+                      {empatada ? '=' : ''}
+                    </span>
+                    {mudou !== 0 && (
+                      <span className="seta-posicao" data-direcao={mudou > 0 ? 'subiu' : 'desceu'}>
+                        <span aria-hidden="true">{mudou > 0 ? '▲' : '▼'}</span>
+                        {Math.abs(mudou)}
+                        <span className="sr-only">{mudou > 0 ? ' posições acima' : ' posições abaixo'} com o último jogo</span>
+                      </span>
+                    )}
                   </span>
                   {zona && <span className="sr-only">, {ZONA[zona].rotulo}</span>}
                 </td>
@@ -112,7 +128,7 @@ export function TabelaClassificacao({ titulo, linhas, equipes, zonas, encerrado 
               </tr>
             );
           })}
-        </tbody>
+        </CorpoAnimado>
       </table>
       {(zonas?.length || temEmpate) && (
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-text-2" aria-label="Legenda">

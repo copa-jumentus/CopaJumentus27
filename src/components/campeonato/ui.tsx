@@ -187,7 +187,7 @@ export function SeloStatus({ status }: { status: Partida['status'] }) {
         : { background: 'transparent', color: 'var(--text3)', boxShadow: 'inset 0 0 0 1px var(--border-visible)' };
   return (
     <span className="selo-status corte-direita hud-label inline-flex items-center gap-1.5 px-2.5 py-0.5 !text-[11px]" style={estilo}>
-      {status === 'ao-vivo' && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}
+      {status === 'ao-vivo' && <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" />}
       {ROTULO_STATUS[status]}
     </span>
   );

@@ -6,6 +6,7 @@ import { lados } from '@/lib/campeonato/consultas';
 import type { Projecao } from '@/lib/domain/campeonato/andamento';
 import { vencedor } from '@/lib/domain/campeonato/classificacao';
 import type { Campeonato, Equipe, Partida } from '@/lib/domain/campeonato/tipos';
+import { DestaqueAoMudar } from './Movimento';
 import { Escudo } from './ui';
 
 const DIAS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
@@ -27,7 +28,7 @@ function Situacao({ partida }: { partida: Partida }) {
   if (partida.status === 'ao-vivo') {
     return (
       <span className="flex flex-col items-center gap-1">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--vermelho)]" aria-hidden="true" />
+        <span className="h-2 w-2 rounded-full bg-[var(--vermelho)]" aria-hidden="true" />
         <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-[var(--error-text)]">Ao vivo</span>
       </span>
     );
@@ -135,33 +136,36 @@ export function LinhaPartida({
   const mostraPlacar = partida.status !== 'agendada';
   const mostraPenaltis = mostraPlacar && penaltisDe(partida);
   const aoVivo = partida.status === 'ao-vivo';
+  // Destaque breve quando o jogo muda de estado (começou, terminou) nas recargas ao vivo.
   return (
-    <Link
-      href={href}
-      id={partida.numero !== undefined ? `j${partida.numero}` : undefined}
-      className="hud-card relative grid scroll-mt-32 grid-cols-[4.25rem_1fr] items-center gap-3 py-2.5 pl-3 pr-3 transition-colors duration-150 hover:bg-[var(--row-hover)] active:bg-[var(--row-hover)]"
-      style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
-    >
-      {(aoVivo || destaque) && (
-        <span
-          className="absolute inset-y-0 left-0 w-[4px]"
-          style={{ background: aoVivo ? 'var(--vermelho)' : 'var(--accent)' }}
-          aria-hidden="true"
-        />
-      )}
-      <div className="flex flex-col items-center gap-1 border-r border-hud pr-2 text-center">
-        {partida.numero !== undefined && <span className="font-mono text-[11px] font-bold tracking-wider text-[var(--accent)]">J{partida.numero}</span>}
-        <Situacao partida={partida} />
-      </div>
-      <div className="min-w-0 space-y-1.5">
-        <LinhaLado lado={m} mostraPlacar={mostraPlacar} mostraPenaltis={mostraPenaltis} />
-        <LinhaLado lado={v} mostraPlacar={mostraPlacar} mostraPenaltis={mostraPenaltis} />
-        {/* "Rodada N" já é o título da seção; o rótulo só aparece quando diz algo a mais (ex.: Semifinal 1). */}
-        {partida.rotulo && !/^rodada\b/i.test(partida.rotulo) && (
-          <p className="font-mono text-[12px] font-semibold uppercase tracking-wider text-text-3">{partida.rotulo}</p>
+    <DestaqueAoMudar chave={partida.status} classe="destaque-estado">
+      <Link
+        href={href}
+        id={partida.numero !== undefined ? `j${partida.numero}` : undefined}
+        className="hud-card relative grid scroll-mt-32 grid-cols-[4.25rem_1fr] items-center gap-3 py-2.5 pl-3 pr-3 transition-colors duration-150 hover:bg-[var(--row-hover)] active:bg-[var(--row-hover)]"
+        style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+      >
+        {(aoVivo || destaque) && (
+          <span
+            className="absolute inset-y-0 left-0 w-[4px]"
+            style={{ background: aoVivo ? 'var(--vermelho)' : 'var(--accent)' }}
+            aria-hidden="true"
+          />
         )}
-      </div>
-    </Link>
+        <div className="flex flex-col items-center gap-1 border-r border-hud pr-2 text-center">
+          {partida.numero !== undefined && <span className="font-mono text-[11px] font-bold tracking-wider text-[var(--accent)]">J{partida.numero}</span>}
+          <Situacao partida={partida} />
+        </div>
+        <div className="min-w-0 space-y-1.5">
+          <LinhaLado lado={m} mostraPlacar={mostraPlacar} mostraPenaltis={mostraPenaltis} />
+          <LinhaLado lado={v} mostraPlacar={mostraPlacar} mostraPenaltis={mostraPenaltis} />
+          {/* "Rodada N" já é o título da seção; o rótulo só aparece quando diz algo a mais (ex.: Semifinal 1). */}
+          {partida.rotulo && !/^rodada\b/i.test(partida.rotulo) && (
+            <p className="font-mono text-[12px] font-semibold uppercase tracking-wider text-text-3">{partida.rotulo}</p>
+          )}
+        </div>
+      </Link>
+    </DestaqueAoMudar>
   );
 }
 

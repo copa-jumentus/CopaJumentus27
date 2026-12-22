@@ -4,6 +4,7 @@ import type { CampeonatoPublico } from '@/lib/campeonato/selecao';
 import { montarRegulamento } from '@/lib/domain/campeonato/regulamento';
 import { ComoChegar } from '@/components/campeonato/ComoChegar';
 import { comoChegar } from '@/lib/domain/campeonato/local';
+import { IndiceSecaoAtual, ProgressoLeitura } from '@/components/campeonato/Movimento';
 
 /** Regulamento da edição, gerado da configuração do campeonato (regulamento.ts). */
 export function PaginaRegulamento({ c, base }: CampeonatoPublico) {
@@ -13,18 +14,16 @@ export function PaginaRegulamento({ c, base }: CampeonatoPublico) {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-20 pt-6">
       <Cabecalho titulo="Regulamento" legenda={`${c.nome}${c.edicao && !c.nome.includes(c.edicao) ? ` ${c.edicao}` : ''}`} />
-      <nav aria-label="Seções do regulamento" className="mb-5 flex flex-wrap gap-2">
-        {local && (
-          <a href="#como-chegar" className="btn-mini">
-            Como chegar
-          </a>
-        )}
-        {secoes.map((s) => (
-          <a key={s.titulo} href={`#${ancora(s.titulo)}`} className="btn-mini">
-            {s.titulo}
-          </a>
-        ))}
-      </nav>
+      <ProgressoLeitura />
+      <IndiceSecaoAtual
+        rotulo="Seções do regulamento"
+        className="mb-5 flex flex-wrap gap-2"
+        classeLink="btn-mini"
+        itens={[
+          ...(local ? [{ id: 'como-chegar', titulo: 'Como chegar' }] : []),
+          ...secoes.map((s) => ({ id: ancora(s.titulo), titulo: s.titulo })),
+        ]}
+      />
       <div className="space-y-5">
         {local && <ComoChegar dados={local} />}
         {secoes.map((s) => (

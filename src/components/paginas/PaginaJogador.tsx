@@ -109,7 +109,7 @@ export function PaginaJogador({ c, base, id }: { c: Campeonato; base: string; id
           {/* Foto do jogador no lugar da antiga faixa diagonal (pedido do operador em 17/12/2026).
               Sem foto, fica o espaço com uma silhueta; a foto é enviada em Admin › Equipes. */}
           <div aria-hidden={!foto} className="absolute inset-y-0 right-0 w-[6.5rem] sm:w-[14rem]">
-            <div className="absolute inset-0" style={{ background: '#D4A12A', clipPath: CORTE_FOTO }} />
+            <div className="retrato-borda absolute inset-0" style={{ background: '#D4A12A', clipPath: CORTE_FOTO }} />
             <div
               className="absolute inset-y-0 left-[5px] right-0 overflow-hidden sm:left-[7px]"
               style={{ clipPath: CORTE_FOTO, background: `linear-gradient(rgba(6,18,42,0.32), rgba(6,18,42,0.32)), ${e?.corPrimaria ?? 'var(--surface2)'}` }}
