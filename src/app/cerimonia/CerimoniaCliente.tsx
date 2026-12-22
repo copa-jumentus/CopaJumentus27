@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LazyMotion, MotionConfig, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { oficializarSorteio } from '@/app/admin/acoes';
 import { EscudoPorNome, IconeLuva } from '@/components/campeonato/ui';
@@ -31,6 +32,16 @@ interface Props {
   oficializadoEm?: string;
 }
 
+// Revelação coordenada pelo Motion (estudo de animações de 22/12/2026): escudo e nome do
+// time entram em sequência, 300 ms na curva do sistema. Com movimento reduzido, aparecem direto.
+const CURVA = [0.16, 1, 0.3, 1] as const;
+const carregarMovimento = () => import('./recursos-movimento').then((r) => r.default);
+const ENTRADA = {
+  oculto: { opacity: 0, y: 14, scale: 0.96, filter: 'blur(10px)' },
+  visivel: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0.3, ease: CURVA } },
+};
+const SEQUENCIA = { oculto: {}, visivel: { transition: { staggerChildren: 0.08 } } };
+
 export function CerimoniaCliente({ jogadores, times, problemas = [], oficializadoEm }: Props) {
   const bloqueado = problemas.length > 0;
   const [resultado, setResultado] = useState<ResultadoSorteioOk | null>(null);
@@ -46,6 +57,7 @@ export function CerimoniaCliente({ jogadores, times, problemas = [], oficializad
   // Roleta em andamento: no nome (passo 1) ou no time (passo 2).
   const [girando, setGirando] = useState<'nome' | 'time' | null>(null);
   const [automatico, setAutomatico] = useState(false);
+  const reduzido = useReducedMotion() ?? false;
   const [link, setLink] = useState<string | null>(null);
   const [copiadoLink, setCopiadoLink] = useState(false);
   const [copiadoResumo, setCopiadoResumo] = useState(false);
@@ -409,6 +421,8 @@ export function CerimoniaCliente({ jogadores, times, problemas = [], oficializad
   }, [resultado, times.length, elencos, etapaGoleiros]);
 
   return (
+    <LazyMotion features={carregarMovimento} strict>
+      <MotionConfig reducedMotion="user">
     <div className="tela-cheia relative min-h-screen px-4 pb-20 pt-16">
       <ControlesProjecao />
       <PalmBackdrop
@@ -565,7 +579,7 @@ export function CerimoniaCliente({ jogadores, times, problemas = [], oficializad
                       </p>
                     </>
                   ) : (
-                    <div key="nome" className="animar-revelar">
+                    <m.div key="nome" variants={ENTRADA} initial={reduzido ? false : 'oculto'} animate="visivel">
                       <p className="titulo-hero t-xl text-[clamp(2.2rem,8vw,5rem)] text-text-1">
                         {atual.jogador.apelido ?? atual.jogador.nome}
                       </p>
@@ -578,18 +592,26 @@ export function CerimoniaCliente({ jogadores, times, problemas = [], oficializad
                           </>
                         )}
                       </p>
-                    </div>
+                    </m.div>
                   )}
 
                   <div className="mx-auto mt-7 max-w-lg border-t border-hud pt-5">
                     <p className="hud-label mb-3 text-[11px]">Vai para</p>
                     {timeRevelado ? (
-                      <div key="time" className="animar-revelar flash-selecao inline-flex items-center justify-center gap-4">
-                        <EscudoPorNome nome={atual.time.nome} tamanho={64} />
-                        <p className="titulo-hero t-xl texto-gradiente text-[clamp(1.8rem,6vw,3.2rem)]">
+                      <m.div
+                        key="time"
+                        variants={SEQUENCIA}
+                        initial={reduzido ? false : 'oculto'}
+                        animate="visivel"
+                        className="flash-selecao inline-flex items-center justify-center gap-4"
+                      >
+                        <m.span variants={ENTRADA} className="inline-flex">
+                          <EscudoPorNome nome={atual.time.nome} tamanho={64} />
+                        </m.span>
+                        <m.p variants={ENTRADA} className="titulo-hero t-xl texto-gradiente text-[clamp(1.8rem,6vw,3.2rem)]">
                           {atual.time.nome}
-                        </p>
-                      </div>
+                        </m.p>
+                      </m.div>
                     ) : girando === 'time' ? (
                       <Roleta times={timesComVaga.length > 0 ? timesComVaga : times} />
                     ) : (
@@ -869,6 +891,8 @@ export function CerimoniaCliente({ jogadores, times, problemas = [], oficializad
         )}
       </div>
     </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
 

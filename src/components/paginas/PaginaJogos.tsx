@@ -104,7 +104,7 @@ export function PaginaJogos({ c, base }: { c: Campeonato; base: string }) {
                       data-ao-vivo={(at.agora && a.aoVivo.length > 0) || undefined}
                       data-agora={(at.agora && a.aoVivo.length === 0) || undefined}
                     >
-                      {at.agora && a.aoVivo.length > 0 && <span className="mr-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--vermelho)]" aria-hidden="true" />}
+                      {at.agora && a.aoVivo.length > 0 && <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vermelho)]" aria-hidden="true" />}
                       {at.rotulo}
                     </a>
                   </li>

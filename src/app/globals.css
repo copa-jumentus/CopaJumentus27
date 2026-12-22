@@ -1344,3 +1344,239 @@ li:first-child > .titulo-grupo-admin {
 .item-nav-admin[data-ativo] svg {
   color: var(--on-accent);
 }
+
+/* ---------- Animações e interações (estudo de 22/12/2026) ----------
+   Uma curva só (--ease). 140 ms no toque, 180 a 220 ms em mudança de estado, até 320 ms
+   na revelação do sorteio. Só transform e opacity; o conteúdo já nasce legível e o movimento
+   decorativo só liga com prefers-reduced-motion: no-preference. */
+
+/* Foco de teclado visível em links e botões que não têm o seu próprio. */
+a:focus-visible,
+button:focus-visible,
+[role='tab']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Resposta ao toque: escudos do Início, cartões de edição, nomes do elenco. */
+.toque {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+.toque:hover {
+  background-color: var(--row-hover);
+}
+.toque:active {
+  transform: scale(0.98);
+}
+
+/* Chips (filtros de Jogos, abas de Rankings): o toque responde em 140 ms e a aba ativa
+   ganha um indicador dourado que cresce da esquerda em 180 ms. */
+.chip-nav {
+  position: relative;
+  transition:
+    border-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease),
+    transform var(--duration-fast) var(--ease);
+}
+.chip-nav::after {
+  content: '';
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 4px;
+  height: 2px;
+  background-image: var(--gradient-leonida);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms var(--ease);
+  pointer-events: none;
+}
+.chip-nav[aria-selected='true']::after,
+.chip-nav[data-ativo]::after,
+.chip-nav[aria-current]::after {
+  transform: scaleX(1);
+}
+.btn-mini[aria-current] {
+  border-color: var(--accent);
+  color: var(--dourado-claro);
+  background: var(--accent-subtle);
+}
+
+/* Filete da base do cabeçalho na cor do clube (página da equipe). */
+.modulo.filete-time::after {
+  background-image: none;
+  background-color: var(--filete-time, var(--accent));
+  height: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Telão e lista de jogos: destaque de uma vez, curto, sem pulsar. */
+  .gol-destaque {
+    animation: golDestaque 220ms var(--ease) both;
+  }
+  .destaque-estado {
+    animation: destaqueEstado 220ms var(--ease) both;
+  }
+  /* Classificação: quem mudou de posição entra pelo lado de onde veio. */
+  .mudou-posicao[data-mudou='subiu'] {
+    animation: entraDeBaixo 180ms var(--ease) both;
+  }
+  .mudou-posicao[data-mudou='desceu'] {
+    animation: entraDeCima 180ms var(--ease) both;
+  }
+  .modulo.filete-time::after {
+    transform-origin: left;
+    animation: fileteEntra 220ms var(--ease) both;
+  }
+  /* Página do jogador: nome e números já estão lá; só a borda do retrato se revela. */
+  .retrato-borda {
+    animation: retratoBorda 220ms var(--ease) both;
+  }
+}
+
+@keyframes golDestaque {
+  0% {
+    box-shadow: 0 0 0 3px var(--accent), 0 0 40px rgba(242, 203, 87, 0.45);
+    background-color: rgba(212, 161, 42, 0.16);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    background-color: transparent;
+  }
+}
+@keyframes destaqueEstado {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes entraDeBaixo {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes entraDeCima {
+  from {
+    opacity: 0.4;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fileteEntra {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes retratoBorda {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Telão: o placar tem espaço para o destaque sem mexer no layout. */
+.placar-telao {
+  display: inline-block;
+}
+
+/* Seta de posição na classificação: direção e quantidade, com rótulo para leitor de tela. */
+.seta-posicao {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.seta-posicao[data-direcao='subiu'] {
+  color: var(--accent);
+}
+.seta-posicao[data-direcao='desceu'] {
+  color: var(--error-text);
+}
+
+/* Barra de leitura (regulamento e hall da fama), ligada ao scroll. Só aparece onde o
+   navegador tem animation-timeline e o movimento não está reduzido. */
+.progresso-leitura {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .progresso-leitura {
+      display: block;
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: var(--altura-barra);
+      z-index: 45;
+      height: 3px;
+      background-image: var(--gradient-leonida);
+      transform-origin: left;
+      transform: scaleX(0);
+      animation: progressoLeitura linear both;
+      animation-timeline: scroll(root block);
+      pointer-events: none;
+    }
+  }
+}
+@keyframes progressoLeitura {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Contraste alto: foco mais grosso e bordas dos chips reforçadas. */
+@media (prefers-contrast: more) {
+  a:focus-visible,
+  button:focus-visible,
+  [role='tab']:focus-visible {
+    outline-width: 3px;
+    outline-offset: 3px;
+  }
+  .chip-nav {
+    border-width: 2px;
+  }
+  .seta-posicao {
+    font-size: 12px;
+  }
+}
+
+/* Transparência reduzida: barras e véus opacos. */
+@media (prefers-reduced-transparency: reduce) {
+  .barra-atalhos {
+    background: var(--surface1);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media print {
+  .progresso-leitura {
+    display: none !important;
+  }
+}

@@ -154,7 +154,7 @@ export function PaginaInicio({ c, base, edicoes, patrocinadores }: CampeonatoPub
               <Link
                 key={eq.id}
                 href={`${base}${caminhoDaEquipe(c, eq)}`}
-                className="hud-card flex flex-col items-center gap-1.5 px-2 py-3 text-center transition-transform hover:-translate-y-0.5"
+                className="toque hud-card flex flex-col items-center gap-1.5 px-2 py-3 text-center"
                 style={{ borderBottom: `3px solid ${fundoVisivel([eq.corPrimaria, eq.corSecundaria]) ?? 'var(--border-visible)'}` }}
                 title={eq.nome}
               >

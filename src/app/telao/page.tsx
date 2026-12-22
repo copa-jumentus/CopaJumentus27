@@ -1,6 +1,7 @@
 import { AutoAtualizar } from '@/components/campeonato/AutoAtualizar';
 import { CarimboAtualizacao } from '@/components/campeonato/CarimboAtualizacao';
 import { CronometroAoVivo } from '@/components/campeonato/CronometroAoVivo';
+import { DestaqueAoMudar } from '@/components/campeonato/Movimento';
 import { campeonatoPublico } from '@/lib/campeonato/selecao';
 import { indices, lados } from '@/lib/campeonato/consultas';
 import { andamento } from '@/lib/domain/campeonato/andamento';
@@ -39,6 +40,10 @@ function Destaque({ c, p, agora }: { c: Campeonato; p: Partida; agora: number })
   const l = lados(c, p, equipe);
   const aoVivo = p.status === 'ao-vivo';
   const e = estadoMesario(c, p.id, agora);
+  // Destaque de 220 ms ao confirmar um gol: a chave é o id do lance (não repete nas recargas
+  // de 5 s); gol lançado só pelo + da súmula, sem lance, muda o placar e também conta.
+  const ultimoGol = e.lances.find((x) => x.tipo === 'gol' || x.tipo === 'gol_penalti' || x.tipo === 'gol-contra');
+  const chaveGol = `${ultimoGol?.id ?? ''}|${p.golsMandante}-${p.golsVisitante}`;
   return (
     <section className="flex flex-1 flex-col justify-center">
       <p className="hud-label mb-[3vh] text-center !text-[2.4vh]" style={{ color: aoVivo ? 'var(--error-text)' : 'var(--accent)' }}>
@@ -51,11 +56,13 @@ function Destaque({ c, p, agora }: { c: Campeonato; p: Partida; agora: number })
         <div className="text-center">
           {aoVivo ? (
             <>
-              <p className="numero text-[24vh] leading-none" data-testid="placar-telao">
-                {p.golsMandante}
-                <span className="mx-[2vw] text-[12vh] text-text-3">:</span>
-                {p.golsVisitante}
-              </p>
+              <DestaqueAoMudar chave={chaveGol} classe="gol-destaque" className="placar-telao px-[2vw]">
+                <p className="numero text-[24vh] leading-none" data-testid="placar-telao">
+                  {p.golsMandante}
+                  <span className="mx-[2vw] text-[12vh] text-text-3">:</span>
+                  {p.golsVisitante}
+                </p>
+              </DestaqueAoMudar>
               <CronometroAoVivo
                 relogio={e.relogio}
                 duracaoMin={e.duracaoMin}
@@ -73,12 +80,19 @@ function Destaque({ c, p, agora }: { c: Campeonato; p: Partida; agora: number })
       {aoVivo && e.lances.length > 0 && (
         // Até 8 lances em duas colunas (antes eram só os 4 últimos e um gol sumia da tela).
         <ul className="mx-auto mt-[4vh] grid w-full max-w-[86vw] grid-cols-1 gap-x-[3vw] gap-y-[1vh] lg:grid-cols-2" data-testid="lances-telao">
-          {e.lances.slice(0, 8).map((lance) => (
-            <li key={lance.id} className="flex min-w-0 items-baseline gap-[1.2vw] text-[max(22px,2.7vh)]">
-              <span className="numero w-[5vw] shrink-0 text-right text-text-3">{lance.minuto ? `${lance.minuto}'` : ''}</span>
-              <span className="font-semibold">{lance.rotulo}</span>
-              <span className="min-w-0 truncate">{lance.jogador}</span>
-              <span className="text-text-3">({(lance.lado === 'mandante' ? l.mandante : l.visitante)?.sigla})</span>
+          {e.lances.slice(0, 8).map((lance, idx) => (
+            // O primeiro item fica montado (chave fixa) para o destaque perceber o gol novo.
+            <li key={idx === 0 ? 'ultimo-lance' : lance.id} className="min-w-0 text-[max(22px,2.7vh)]">
+              <DestaqueAoMudar
+                chave={idx === 0 && lance.id === ultimoGol?.id ? lance.id : undefined}
+                classe="gol-destaque"
+                className="flex min-w-0 items-baseline gap-[1.2vw]"
+              >
+                <span className="numero w-[5vw] shrink-0 text-right text-text-3">{lance.minuto ? `${lance.minuto}'` : ''}</span>
+                <span className="font-semibold">{lance.rotulo}</span>
+                <span className="min-w-0 truncate">{lance.jogador}</span>
+                <span className="text-text-3">({(lance.lado === 'mandante' ? l.mandante : l.visitante)?.sigla})</span>
+              </DestaqueAoMudar>
             </li>
           ))}
         </ul>

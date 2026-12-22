@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Cabecalho, Escudo } from '@/components/campeonato/ui';
+import { IndiceSecaoAtual, ProgressoLeitura } from '@/components/campeonato/Movimento';
 import { formatarData } from '@/lib/campeonato/consultas';
 import { edicoesPublicas } from '@/lib/campeonato/selecao';
 import { carregarCampeonato } from '@/lib/repo/campeonato-repo';
@@ -25,12 +26,23 @@ export default async function Edicoes() {
   const hall = montarHallDaFama(completas);
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 pb-20">
+      <ProgressoLeitura />
       <Cabecalho titulo="Edições" />
+      {(hall.campeoes.length > 0 || hall.jogadores.some((j) => j.gols > 0)) && (
+        <IndiceSecaoAtual
+          rotulo="Seções da página"
+          className="flex flex-wrap gap-2"
+          itens={[
+            { id: 'lista-edicoes', titulo: 'Edições' },
+            { id: 'secao-hall', titulo: 'Hall da fama' },
+          ]}
+        />
+      )}
       {edicoes.length === 0 && <p className="text-sm text-text-3">Nenhuma edição publicada ainda.</p>}
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul id="lista-edicoes" className="grid scroll-mt-32 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {edicoes.map((e) => (
           <li key={e.id}>
-            <Link href={`/edicoes/${e.slug}`} className="hud-card hud-clip modulo relative flex min-h-[88px] items-center gap-4 p-4">
+            <Link href={`/edicoes/${e.slug}`} className="toque hud-card hud-clip modulo relative flex min-h-[88px] items-center gap-4 p-4">
               {e.escudo && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={e.escudo} alt="" width={44} height={44} className="h-11 w-auto object-contain" />
@@ -60,7 +72,7 @@ export default async function Edicoes() {
       </ul>
 
       {(hall.campeoes.length > 0 || hall.jogadores.some((j) => j.gols > 0)) && (
-        <section aria-labelledby="hall" className="space-y-4 pt-4">
+        <section id="secao-hall" aria-labelledby="hall" className="scroll-mt-32 space-y-4 pt-4">
           <div>
             <p className="hud-label mb-1">Todas as edições</p>
             <h2 id="hall" className="titulo-hero t-xl text-4xl">

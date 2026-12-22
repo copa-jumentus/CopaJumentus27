@@ -127,6 +127,8 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
   // A página inteira veste as cores do time (pedido do operador em 14/12/2026): tokens do
   // tema Noite trocados por fundo e superfícies tingidos com a principal e acento do time.
   const tokens = tokensDaEquipe(e);
+  // Filete da base do cabeçalho no acento do time, a cor que se lê no fundo (estudo de 22/12/2026).
+  const filete: Record<string, string> = { '--filete-time': tokens['--accent'] };
   const fundoPagina = [
     `radial-gradient(ellipse 90% 55% at 15% 0%, ${comAlfa(e.corPrimaria, 0.38)} 0%, transparent 70%)`,
     `radial-gradient(ellipse 60% 40% at 100% 30%, ${comAlfa(tokens['--accent'], 0.14)} 0%, transparent 70%)`,
@@ -143,8 +145,9 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
       {/* Cabeça da equipe nas cores do time: faixa a 45° (manual §7.3), escudo grande, posição e sequência */}
       <header
         data-tema="noite"
-        className="hud-clip modulo relative overflow-hidden"
+        className="hud-clip modulo filete-time relative overflow-hidden"
         style={{
+          ...filete,
           color: e.corTexto,
           backgroundImage: `linear-gradient(135deg, ${e.corPrimaria} 0 78%, ${e.corSecundaria} 78% 88%, ${e.corPrimaria} 88% 90.5%, #D4A12A 90.5% 93%, ${e.corPrimaria} 93%)`,
         }}
@@ -278,7 +281,7 @@ export function PaginaEquipe({ c, base, chave }: { c: Campeonato; base: string; 
                       </td>
                       <td className="py-2.5 pr-2">
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <Link href={`${base}${caminhoDoJogador(j)}`} className="truncate font-mono text-[17px] font-bold uppercase tracking-wide text-text-1 hover:text-[var(--accent)] hover:underline">
+                          <Link href={`${base}${caminhoDoJogador(j)}`} className="toque truncate font-mono text-[17px] font-bold uppercase tracking-wide text-text-1 hover:text-[var(--accent)] hover:underline">
                             {nomeDoJogador(j)}
                           </Link>
                           {j.goleiro && <IconeLuva tamanho={15} cor="var(--accent-armor)" />}

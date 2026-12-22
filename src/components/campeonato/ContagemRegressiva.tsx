@@ -46,7 +46,7 @@ export function ContagemRegressiva({ alvo, agoraServidor, legenda }: { alvo: str
             <div key={rotulo} className="flex items-center gap-2 sm:gap-3">
               <div className="flex min-w-0 flex-1 flex-col items-center bg-[var(--surface2)] px-2 py-2 sm:min-w-[7.5rem] sm:px-4 sm:py-3">
                 <span
-                  className="numero text-4xl leading-none tabular-nums sm:text-7xl"
+                  className="numero inline-block min-w-[2ch] text-center text-4xl leading-none tabular-nums sm:text-7xl"
                   style={{ color: i === 3 ? 'var(--accent)' : 'var(--text1)' }}
                 >
                   {valor}
